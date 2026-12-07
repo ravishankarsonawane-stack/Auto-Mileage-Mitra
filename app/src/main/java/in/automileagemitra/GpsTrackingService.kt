@@ -42,6 +42,10 @@ class GpsTrackingService : Service() {
 
     private fun addLocation(location: Location) {
         if (!location.hasAccuracy() || location.accuracy > 35f) return
+        val speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
+        val oldTop = prefs.getFloat("top_speed_kmh", 0f)
+        prefs.edit().putFloat("current_speed_kmh", speedKmh)
+            .putFloat("top_speed_kmh", maxOf(oldTop, speedKmh)).apply()
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
         if (prefs.getString("daily_date", "") != today) {
             prefs.edit().putString("daily_date", today).putFloat("daily_distance_km", 0f).apply()
@@ -66,6 +70,7 @@ class GpsTrackingService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
     override fun onDestroy() {
+        prefs.edit().putFloat("current_speed_kmh", 0f).apply()
         if (::client.isInitialized && ::callback.isInitialized) client.removeLocationUpdates(callback)
         // Avoid counting the overnight gap as vehicle travel when tracking starts next day.
         prefs.edit().remove("last_lat").remove("last_lon").apply()
