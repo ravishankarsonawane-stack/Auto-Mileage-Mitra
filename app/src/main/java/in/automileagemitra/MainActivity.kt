@@ -6,6 +6,8 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
 import android.widget.*
 import androidx.appcompat.app.AppCompatActivity
@@ -23,11 +25,30 @@ class MainActivity : AppCompatActivity() {
     private lateinit var gps: TextView
     private lateinit var history: TextView
     private val requestCode = 71
+    private val uiHandler = Handler(Looper.getMainLooper())
+    private val refreshTask = object : Runnable {
+        override fun run() {
+            refresh()
+            uiHandler.postDelayed(this, 3000L)
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         render()
         refresh()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh()
+        uiHandler.removeCallbacks(refreshTask)
+        uiHandler.post(refreshTask)
+    }
+
+    override fun onPause() {
+        uiHandler.removeCallbacks(refreshTask)
+        super.onPause()
     }
 
     private fun render() {
