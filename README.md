@@ -19,3 +19,6 @@ This is a first implementation starter, **not a tested release APK**.
 
 ## Build
 Open this folder in Android Studio and build the `app` module. The project uses Android Gradle Plugin 8.7.3 and Kotlin 2.0.21.
+
+
+> Build automation is configured in `.github/workflows/build-apk.yml`.
