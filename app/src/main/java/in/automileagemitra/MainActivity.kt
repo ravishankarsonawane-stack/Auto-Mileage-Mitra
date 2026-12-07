@@ -25,6 +25,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dailyDistance: TextView
     private lateinit var gps: TextView
     private lateinit var history: TextView
+    private lateinit var speedometer: SpeedometerView
+    private lateinit var average: TextView
+    private lateinit var topSpeed: TextView
     private val requestCode = 71
     private val uiHandler = Handler(Looper.getMainLooper())
     private val refreshTask = object : Runnable {
@@ -53,33 +56,65 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
+        val navy = 0xFF17365D.toInt()
+        val blue = 0xFF2476C7.toInt()
+        val muted = 0xFF66758A.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(28, 24, 28, 24)
-            setBackgroundColor(0xFFF4F7FB.toInt())
+            setPadding(18, 18, 18, 24)
+            setBackgroundColor(0xFFF2F6FB.toInt())
         }
-        fun heading(s: String, size: Float = 22f) = TextView(this).apply {
-            text = s; textSize = size; setTextColor(0xFF12345A.toInt())
-            setPadding(0, 10, 0, 10)
+        fun label(s: String, size: Float = 16f, color: Int = navy, bold: Boolean = false) = TextView(this).apply {
+            text = s; textSize = size; setTextColor(color)
+            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setPadding(4, 5, 4, 5)
         }
-        root.addView(heading("🚕 Auto Mileage Mitra", 25f))
-        root.addView(heading("दिवसभराचे GPS किलोमीटर आणि CNG मायलेज", 15f))
-        status = heading("प्रवास सुरू नाही", 17f); root.addView(status)
-        distance = heading("एकूण: 0.00 KM", 28f); root.addView(distance)
-        dailyDistance = heading("आजचे: 0.00 KM", 22f); root.addView(dailyDistance)
-        gps = heading("GPS: तपासणी बाकी", 14f); root.addView(gps)
+        fun card() = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; setPadding(16, 12, 16, 12)
+            setBackgroundColor(0xFFFFFFFF.toInt()); elevation = 3f
+        }
+        root.addView(label("🚕 Auto Mileage Mitra", 23f, navy, true))
+        status = label("● प्रवास बंद आहे", 15f, muted, true); root.addView(status)
+        gps = label("GPS तपासणी बाकी", 13f, muted); root.addView(gps)
 
-        val start = Button(this).apply { text = "दिवस सुरू करा  •  START"; setOnClickListener { ensurePermissionsAndStart() } }
-        root.addView(start)
-        root.addView(Button(this).apply {
-            text = "दिवस बंद करा  •  STOP"
+        val gauge = card()
+        gauge.addView(label("सध्याचा वेग", 15f, muted, true).apply { gravity = android.view.Gravity.CENTER })
+        speedometer = SpeedometerView(this)
+        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (270 * resources.displayMetrics.density).toInt()))
+        root.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+
+        val stats = card()
+        val r1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        distance = label("0.0 KM", 23f, navy, true)
+        dailyDistance = label("0.0 KM", 23f, navy, true)
+        fun metric(caption: String, value: TextView) = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(label(caption, 13f, muted, true)); addView(value)
+        }
+        r1.addView(metric("एकूण अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
+        r1.addView(metric("आजचे अंतर", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(r1)
+        val r2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        average = label("0 KM/H", 21f, blue, true)
+        topSpeed = label("0 KM/H", 21f, blue, true)
+        r2.addView(metric("सरासरी वेग", average), LinearLayout.LayoutParams(0, -2, 1f))
+        r2.addView(metric("कमाल वेग", topSpeed), LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(r2)
+        root.addView(stats, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+
+        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        controls.addView(Button(this).apply { text = "▶ START"; setOnClickListener { ensurePermissionsAndStart() } }, LinearLayout.LayoutParams(0, -2, 1f))
+        controls.addView(Button(this).apply {
+            text = "■ STOP"
             setOnClickListener {
                 stopService(Intent(this@MainActivity, GpsTrackingService::class.java))
-                prefs.edit().putBoolean("tracking", false).apply()
+                prefs.edit().putBoolean("tracking", false).putFloat("current_speed_kmh", 0f).apply()
                 refresh()
             }
-        })
-        root.addView(heading("CNG Filling नोंद", 20f))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(controls)
+
+        root.addView(label("⛽ CNG Filling नोंद", 19f, navy, true))
         val kg = EditText(this).apply { hint = "भरलेले CNG किलो (उदा. 3.20)"; inputType = 8194 }
         val rupees = EditText(this).apply { hint = "एकूण रुपये (ऐच्छिक)"; inputType = 2 }
         val full = CheckBox(this).apply { text = "टाकी पूर्ण भरली (Full Tank)"; isChecked = true }
@@ -90,21 +125,17 @@ class MainActivity : AppCompatActivity() {
                 val k = kg.text.toString().toDoubleOrNull()
                 if (k == null || k <= 0) { toast("कृपया योग्य CNG किलो भरा"); return@setOnClickListener }
                 saveFill(k, rupees.text.toString().toDoubleOrNull() ?: 0.0, full.isChecked)
-                kg.text.clear(); rupees.text.clear(); refresh()
-                toast("Filling नोंद सेव्ह झाली")
+                kg.text.clear(); rupees.text.clear(); refresh(); toast("Filling नोंद सेव्ह झाली")
             }
         })
-        root.addView(Button(this).apply {
-            text = "डेटा Backup / Share करा"
-            setOnClickListener { shareBackup() }
-        })
-        root.addView(heading("Filling History आणि Average", 20f))
-        history = heading("", 14f); root.addView(history)
+        root.addView(Button(this).apply { text = "डेटा Backup / Share करा"; setOnClickListener { shareBackup() } })
+        root.addView(label("Filling History आणि Average", 18f, navy, true))
+        history = label("", 13f, muted); root.addView(history)
         root.addView(Button(this).apply {
             text = "Samsung GPS / Battery Settings"
             setOnClickListener { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
         })
-        root.addView(heading("टीप: प्रत्येक वेळी शक्यतो एकाच पद्धतीने Full Tank करा. अचूक Average साठी सलग दोन Full Tank नोंदी आवश्यक आहेत.", 13f))
+        root.addView(label("टीप: अचूक CNG Average साठी सलग दोन Full Tank नोंदी आवश्यक आहेत.", 12f, muted))
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
@@ -151,8 +182,12 @@ class MainActivity : AppCompatActivity() {
         ensureTodayBucket()
         val km = prefs.getFloat("distance_km", 0f)
         val todayKm = prefs.getFloat("daily_distance_km", 0f)
-        distance.text = String.format(Locale.getDefault(), "एकूण: %.2f KM", km)
-        dailyDistance.text = String.format(Locale.getDefault(), "आजचे: %.2f KM", todayKm)
+        distance.text = String.format(Locale.getDefault(), "%.1f KM", km)
+        dailyDistance.text = String.format(Locale.getDefault(), "%.1f KM", todayKm)
+        val currentSpeed = prefs.getFloat("current_speed_kmh", 0f)
+        speedometer.speed = currentSpeed
+        average.text = if (todayKm > 0) String.format(Locale.getDefault(), "%.1f KM/H", todayKm / maxOf(1.0, (System.currentTimeMillis() - prefs.getLong("tracking_start_ms", System.currentTimeMillis())) / 3600000.0)) else "0 KM/H"
+        topSpeed.text = String.format(Locale.getDefault(), "%.0f KM/H", prefs.getFloat("top_speed_kmh", 0f))
         status.text = if (prefs.getBoolean("tracking", false)) "प्रवास सुरू आहे" else "प्रवास बंद आहे"
         gps.text = "GPS सेवा: ${if (prefs.getBoolean("tracking", false)) "चालू" else "बंद"}"
         val arr = JSONArray(prefs.getString("fills", "[]"))
@@ -190,4 +225,36 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+}
+
+
+private class SpeedometerView(context: android.content.Context) : View(context) {
+    var speed: Float = 0f
+        set(value) { field = value.coerceIn(0f, 160f); invalidate() }
+    private val arc = android.graphics.Paint(3).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 14f; strokeCap = android.graphics.Paint.Cap.ROUND }
+    private val tick = android.graphics.Paint(3).apply { color = 0xFF53657A.toInt(); strokeWidth = 2f }
+    private val txt = android.graphics.Paint(3).apply { color = 0xFF34465E.toInt(); textAlign = android.graphics.Paint.Align.CENTER; textSize = 14f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
+    private val needle = android.graphics.Paint(3).apply { color = 0xFF2476C7.toInt(); strokeWidth = 5f; strokeCap = android.graphics.Paint.Cap.ROUND }
+    override fun onDraw(canvas: android.graphics.Canvas) {
+        super.onDraw(canvas)
+        val cx = width / 2f; val cy = height * .57f; val radius = minOf(width * .39f, height * .43f)
+        val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
+        arc.color = 0xFFE3EAF2.toInt(); canvas.drawArc(oval, 135f, 270f, false, arc)
+        arc.color = 0xFF2476C7.toInt(); canvas.drawArc(oval, 135f, 270f * speed / 160f, false, arc)
+        for (i in 0..16) {
+            val a = Math.toRadians(135.0 + i * 270.0 / 16)
+            val inner = radius - 14f; val outer = radius + 2f
+            canvas.drawLine(cx + inner*kotlin.math.cos(a).toFloat(), cy + inner*kotlin.math.sin(a).toFloat(),
+                cx + outer*kotlin.math.cos(a).toFloat(), cy + outer*kotlin.math.sin(a).toFloat(), tick)
+            if (i % 2 == 0) canvas.drawText((i*10).toString(), cx+(radius-34f)*kotlin.math.cos(a).toFloat(),
+                cy+(radius-34f)*kotlin.math.sin(a).toFloat()+5f, txt)
+        }
+        val a = Math.toRadians(135.0 + 270.0 * speed / 160f)
+        canvas.drawLine(cx, cy, cx+(radius-48f)*kotlin.math.cos(a).toFloat(), cy+(radius-48f)*kotlin.math.sin(a).toFloat(), needle)
+        canvas.drawCircle(cx, cy, 8f, needle)
+        txt.color = 0xFF17365D.toInt(); txt.textSize = 42f
+        canvas.drawText(String.format(Locale.getDefault(), "%.0f", speed), cx, cy+58f, txt)
+        txt.color = 0xFF66758A.toInt(); txt.textSize = 14f
+        canvas.drawText("KM/H", cx, cy+82f, txt)
+    }
 }
