@@ -22,6 +22,7 @@ class MainActivity : AppCompatActivity() {
     private val prefs by lazy { getSharedPreferences("amm", MODE_PRIVATE) }
     private lateinit var status: TextView
     private lateinit var distance: TextView
+    private lateinit var dailyDistance: TextView
     private lateinit var gps: TextView
     private lateinit var history: TextView
     private val requestCode = 71
@@ -64,7 +65,8 @@ class MainActivity : AppCompatActivity() {
         root.addView(heading("🚕 Auto Mileage Mitra", 25f))
         root.addView(heading("दिवसभराचे GPS किलोमीटर आणि CNG मायलेज", 15f))
         status = heading("प्रवास सुरू नाही", 17f); root.addView(status)
-        distance = heading("0.00 KM", 34f); root.addView(distance)
+        distance = heading("एकूण: 0.00 KM", 28f); root.addView(distance)
+        dailyDistance = heading("आजचे: 0.00 KM", 22f); root.addView(dailyDistance)
         gps = heading("GPS: तपासणी बाकी", 14f); root.addView(gps)
 
         val start = Button(this).apply { text = "दिवस सुरू करा  •  START"; setOnClickListener { ensurePermissionsAndStart() } }
@@ -91,6 +93,10 @@ class MainActivity : AppCompatActivity() {
                 kg.text.clear(); rupees.text.clear(); refresh()
                 toast("Filling नोंद सेव्ह झाली")
             }
+        })
+        root.addView(Button(this).apply {
+            text = "डेटा Backup / Share करा"
+            setOnClickListener { shareBackup() }
         })
         root.addView(heading("Filling History आणि Average", 20f))
         history = heading("", 14f); root.addView(history)
@@ -142,8 +148,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun refresh() {
+        ensureTodayBucket()
         val km = prefs.getFloat("distance_km", 0f)
-        distance.text = String.format(Locale.getDefault(), "%.2f KM", km)
+        val todayKm = prefs.getFloat("daily_distance_km", 0f)
+        distance.text = String.format(Locale.getDefault(), "एकूण: %.2f KM", km)
+        dailyDistance.text = String.format(Locale.getDefault(), "आजचे: %.2f KM", todayKm)
         status.text = if (prefs.getBoolean("tracking", false)) "प्रवास सुरू आहे" else "प्रवास बंद आहे"
         gps.text = "GPS सेवा: ${if (prefs.getBoolean("tracking", false)) "चालू" else "बंद"}"
         val arr = JSONArray(prefs.getString("fills", "[]"))
@@ -155,6 +164,29 @@ class MainActivity : AppCompatActivity() {
                 if (avg > 0) "  |  ${"%.2f".format(avg)} KM/KG" else "  |  Average पुढील Full Filling नंतर")
         }
         history.text = if (lines.isEmpty()) "अजून Filling नोंद नाही." else lines.joinToString("\n\n")
+    }
+
+    private fun ensureTodayBucket() {
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (prefs.getString("daily_date", "") != today) {
+            prefs.edit().putString("daily_date", today).putFloat("daily_distance_km", 0f).apply()
+        }
+    }
+
+    private fun shareBackup() {
+        val data = JSONObject()
+            .put("app", "Auto Mileage Mitra")
+            .put("exportedAt", SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()))
+            .put("totalDistanceKm", prefs.getFloat("distance_km", 0f).toDouble())
+            .put("dailyDate", prefs.getString("daily_date", ""))
+            .put("dailyDistanceKm", prefs.getFloat("daily_distance_km", 0f).toDouble())
+            .put("fills", JSONArray(prefs.getString("fills", "[]")))
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Auto Mileage Mitra Backup")
+            putExtra(Intent.EXTRA_TEXT, data.toString(2))
+        }
+        startActivity(Intent.createChooser(send, "Backup कुठे सेव्ह करायचा?"))
     }
 
     private fun toast(s: String) = Toast.makeText(this, s, Toast.LENGTH_LONG).show()
