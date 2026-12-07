@@ -108,7 +108,7 @@ class MainActivity : AppCompatActivity() {
             text = "■ STOP"
             setOnClickListener {
                 stopService(Intent(this@MainActivity, GpsTrackingService::class.java))
-                prefs.edit().putBoolean("tracking", false).putFloat("current_speed_kmh", 0f).apply()
+                prefs.edit().putBoolean("tracking", false).putFloat("current_speed_kmh", 0f).remove("tracking_start_ms").apply()
                 refresh()
             }
         }, LinearLayout.LayoutParams(0, -2, 1f))
@@ -153,6 +153,7 @@ class MainActivity : AppCompatActivity() {
             toast("पार्श्वभूमी GPS साठी App permissions मध्ये Location → Allow all the time निवडा.")
         }
         ContextCompat.startForegroundService(this, Intent(this, GpsTrackingService::class.java))
+        if (!prefs.getBoolean("tracking", false)) prefs.edit().putLong("tracking_start_ms", System.currentTimeMillis()).apply()
         prefs.edit().putBoolean("tracking", true).apply()
         refresh()
     }
