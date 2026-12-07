@@ -1,4 +1,4 @@
-package in.automileagemitra
+package com.automileagemitra
 
 import android.Manifest
 import android.app.Activity
