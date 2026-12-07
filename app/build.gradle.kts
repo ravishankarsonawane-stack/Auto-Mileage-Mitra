@@ -3,10 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 android {
-    namespace = "in.automileagemitra"
+    namespace = "com.automileagemitra"
     compileSdk = 35
     defaultConfig {
-        applicationId = "in.automileagemitra"
+        applicationId = "com.automileagemitra"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
