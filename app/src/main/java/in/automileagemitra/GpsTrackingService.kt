@@ -8,7 +8,9 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import com.google.android.gms.location.*
-import kotlin.math.abs
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class GpsTrackingService : Service() {
     private lateinit var client: FusedLocationProviderClient
@@ -40,6 +42,10 @@ class GpsTrackingService : Service() {
 
     private fun addLocation(location: Location) {
         if (!location.hasAccuracy() || location.accuracy > 35f) return
+        val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+        if (prefs.getString("daily_date", "") != today) {
+            prefs.edit().putString("daily_date", today).putFloat("daily_distance_km", 0f).apply()
+        }
         val lastLat = prefs.getFloat("last_lat", Float.NaN)
         val lastLon = prefs.getFloat("last_lon", Float.NaN)
         if (!lastLat.isNaN() && !lastLon.isNaN()) {
@@ -47,8 +53,11 @@ class GpsTrackingService : Service() {
             val delta = previous.distanceTo(location)
             // Reject GPS jumps and stationary drift; accumulate only plausible movement.
             if (delta in 5f..250f && location.speed < 45f) {
-                val total = prefs.getFloat("distance_km", 0f) + delta / 1000f
-                prefs.edit().putFloat("distance_km", total).apply()
+                val incrementKm = delta / 1000f
+                val total = prefs.getFloat("distance_km", 0f) + incrementKm
+                val daily = prefs.getFloat("daily_distance_km", 0f) + incrementKm
+                prefs.edit().putFloat("distance_km", total)
+                    .putFloat("daily_distance_km", daily).apply()
             }
         }
         prefs.edit().putFloat("last_lat", location.latitude.toFloat())
