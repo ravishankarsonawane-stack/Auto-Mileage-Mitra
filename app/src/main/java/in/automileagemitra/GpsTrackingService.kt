@@ -60,8 +60,10 @@ class GpsTrackingService : Service() {
                 val incrementKm = delta / 1000f
                 val total = prefs.getFloat("distance_km", 0f) + incrementKm
                 val daily = prefs.getFloat("daily_distance_km", 0f) + incrementKm
+                val trip = prefs.getFloat("trip_distance_km", 0f) + incrementKm
                 prefs.edit().putFloat("distance_km", total)
-                    .putFloat("daily_distance_km", daily).apply()
+                    .putFloat("daily_distance_km", daily)
+                    .putFloat("trip_distance_km", trip).apply()
             }
         }
         prefs.edit().putFloat("last_lat", location.latitude.toFloat())
