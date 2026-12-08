@@ -57,87 +57,207 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        val navy = 0xFF17365D.toInt()
-        val blue = 0xFF2476C7.toInt()
-        val muted = 0xFF66758A.toInt()
+        val navy = 0xFF12345A.toInt()
+        val blue = 0xFF246FC2.toInt()
+        val yellow = 0xFFFFC928.toInt()
+        val muted = 0xFF60748B.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(18, 18, 18, 24)
-            setBackgroundColor(0xFFF2F6FB.toInt())
+            setBackgroundColor(0xFFF4F7FC.toInt())
         }
-        fun label(s: String, size: Float = 16f, color: Int = navy, bold: Boolean = false) = TextView(this).apply {
-            text = s; textSize = size; setTextColor(color)
-            if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setPadding(4, 5, 4, 5)
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(18, 10, 18, 10)
+            setBackgroundColor(navy)
         }
-        fun card() = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; setPadding(16, 12, 16, 12)
-            setBackgroundColor(0xFFFFFFFF.toInt()); elevation = 3f
+        val logo = TextView(this).apply {
+            text = "🛺"; textSize = 30f; setPadding(0, 0, 12, 0)
         }
-        root.addView(label("🚕 Auto Mileage Mitra", 23f, navy, true))
-        status = label("● प्रवास बंद आहे", 15f, muted, true); root.addView(status)
-        gps = label("GPS तपासणी बाकी", 13f, muted); root.addView(gps)
+        val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        brand.addView(TextView(this).apply {
+            text = "AUTO MILEAGE MITRA"; textSize = 18f
+            setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
+        })
+        brand.addView(TextView(this).apply {
+            text = "तुमचा प्रवास • तुमचा हिशोब"; textSize = 11f
+            setTextColor(0xFFD8E7F8.toInt())
+        })
+        header.addView(logo)
+        header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
+        val live = TextView(this).apply {
+            text = "● GPS"; textSize = 12f; setTextColor(0xFFFFD34F.toInt())
+        }
+        header.addView(live)
+        root.addView(header)
+
+        val pageHost = FrameLayout(this).apply {
+            setPadding(14, 12, 14, 8)
+        }
+        root.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
+
+        fun text(s: String, size: Float = 15f, color: Int = navy, bold: Boolean = false) =
+            TextView(this).apply {
+                text = s; textSize = size; setTextColor(color)
+                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(2, 3, 2, 3)
+            }
+        fun card(): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(14, 10, 14, 10)
+            setBackgroundColor(0xFFFFFFFF.toInt())
+            elevation = 2f
+        }
+        fun metric(caption: String, value: TextView): LinearLayout = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(12, 9, 8, 9)
+            addView(text(caption, 12f, muted, true))
+            addView(value)
+        }
+        fun row(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        fun button(caption: String, color: Int = blue, action: () -> Unit) = Button(this).apply {
+            text = caption
+            setTextColor(if (color == yellow) navy else 0xFFFFFFFF.toInt())
+            setBackgroundTintList(android.content.res.ColorStateList.valueOf(color))
+            setOnClickListener { action() }
+        }
+
+        val home = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        val homeTop = row()
+        val welcome = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        welcome.addView(text("आजचा प्रवास", 19f, navy, true))
+        status = text("● प्रवास बंद आहे", 12f, muted, true)
+        welcome.addView(status)
+        homeTop.addView(welcome, LinearLayout.LayoutParams(0, -2, 1f))
+        gps = text("GPS तयार", 12f, blue, true)
+        homeTop.addView(gps)
+        home.addView(homeTop)
 
         val gauge = card()
-        gauge.addView(label("सध्याचा वेग", 15f, muted, true).apply { gravity = android.view.Gravity.CENTER })
+        gauge.addView(text("सध्याचा वेग", 13f, muted, true).apply {
+            gravity = android.view.Gravity.CENTER
+        })
         speedometer = SpeedometerView(this)
-        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (270 * resources.displayMetrics.density).toInt()))
-        root.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (205 * resources.displayMetrics.density).toInt()))
+        home.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
 
         val stats = card()
-        val r1 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        distance = label("0.0 KM", 23f, navy, true)
-        dailyDistance = label("0.0 KM", 23f, navy, true)
-        fun metric(caption: String, value: TextView) = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            addView(label(caption, 13f, muted, true)); addView(value)
+        val firstMetrics = row()
+        distance = text("0.0 KM", 22f, navy, true)
+        dailyDistance = text("0.0 KM", 22f, navy, true)
+        firstMetrics.addView(metric("एकूण अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
+        firstMetrics.addView(metric("आजचे अंतर", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(firstMetrics)
+        val secondMetrics = row()
+        average = text("0 KM/H", 17f, blue, true)
+        topSpeed = text("0 KM/H", 17f, blue, true)
+        secondMetrics.addView(metric("सरासरी वेग", average), LinearLayout.LayoutParams(0, -2, 1f))
+        secondMetrics.addView(metric("कमाल वेग", topSpeed), LinearLayout.LayoutParams(0, -2, 1f))
+        stats.addView(secondMetrics)
+        home.addView(stats, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
+
+        val controls = row()
+        controls.addView(button("▶ प्रवास सुरू", blue) { ensurePermissionsAndStart() },
+            LinearLayout.LayoutParams(0, 48, 1f).apply { rightMargin = 6 })
+        controls.addView(button("■ थांबवा", yellow) {
+            stopService(Intent(this@MainActivity, GpsTrackingService::class.java))
+            prefs.edit().putBoolean("tracking", false).putFloat("current_speed_kmh", 0f)
+                .remove("tracking_start_ms").apply()
+            refresh()
+        }, LinearLayout.LayoutParams(0, 48, 1f).apply { leftMargin = 6 })
+        home.addView(controls)
+        
+        val cngPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        cngPage.addView(text("⛽ CNG भरण्याची नोंद", 21f, navy, true))
+        cngPage.addView(text("प्रत्येक वेळी किलो आणि खर्च नोंदवा", 12f, muted))
+        val kg = EditText(this).apply {
+            hint = "भरलेले CNG किलो (उदा. 3.20)"
+            inputType = 8194
+            setSingleLine(true)
         }
-        r1.addView(metric("एकूण अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
-        r1.addView(metric("आजचे अंतर", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
-        stats.addView(r1)
-        val r2 = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        average = label("0 KM/H", 21f, blue, true)
-        topSpeed = label("0 KM/H", 21f, blue, true)
-        r2.addView(metric("सरासरी वेग", average), LinearLayout.LayoutParams(0, -2, 1f))
-        r2.addView(metric("कमाल वेग", topSpeed), LinearLayout.LayoutParams(0, -2, 1f))
-        stats.addView(r2)
-        root.addView(stats, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-
-        val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        controls.addView(Button(this).apply { text = "▶ START"; setOnClickListener { ensurePermissionsAndStart() } }, LinearLayout.LayoutParams(0, -2, 1f))
-        controls.addView(Button(this).apply {
-            text = "■ STOP"
-            setOnClickListener {
-                stopService(Intent(this@MainActivity, GpsTrackingService::class.java))
-                prefs.edit().putBoolean("tracking", false).putFloat("current_speed_kmh", 0f).remove("tracking_start_ms").apply()
-                refresh()
-            }
-        }, LinearLayout.LayoutParams(0, -2, 1f))
-        root.addView(controls)
-
-        root.addView(label("⛽ CNG Filling नोंद", 19f, navy, true))
-        val kg = EditText(this).apply { hint = "भरलेले CNG किलो (उदा. 3.20)"; inputType = 8194 }
-        val rupees = EditText(this).apply { hint = "एकूण रुपये (ऐच्छिक)"; inputType = 2 }
+        val rupees = EditText(this).apply {
+            hint = "एकूण रुपये (ऐच्छिक)"
+            inputType = 2
+            setSingleLine(true)
+        }
         val full = CheckBox(this).apply { text = "टाकी पूर्ण भरली (Full Tank)"; isChecked = true }
-        root.addView(kg); root.addView(rupees); root.addView(full)
-        root.addView(Button(this).apply {
-            text = "Filling सेव्ह करा"
-            setOnClickListener {
-                val k = kg.text.toString().toDoubleOrNull()
-                if (k == null || k <= 0) { toast("कृपया योग्य CNG किलो भरा"); return@setOnClickListener }
-                saveFill(k, rupees.text.toString().toDoubleOrNull() ?: 0.0, full.isChecked)
-                kg.text.clear(); rupees.text.clear(); refresh(); toast("Filling नोंद सेव्ह झाली")
+        cngPage.addView(kg)
+        cngPage.addView(rupees)
+        cngPage.addView(full)
+        cngPage.addView(button("Filling सेव्ह करा", yellow) {
+            val k = kg.text.toString().toDoubleOrNull()
+            if (k == null || k <= 0) { toast("कृपया योग्य CNG किलो भरा"); return@button }
+            saveFill(k, rupees.text.toString().toDoubleOrNull() ?: 0.0, full.isChecked)
+            kg.text.clear(); rupees.text.clear(); refresh(); toast("CNG नोंद सेव्ह झाली")
+        })
+        cngPage.addView(text("अलीकडील Filling", 16f, navy, true))
+        history = text("अजून Filling नोंद नाही.", 12f, muted)
+        cngPage.addView(history)
+
+        val reportPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        reportPage.addView(text("📊 मायलेज रिपोर्ट", 21f, navy, true))
+        reportPage.addView(text("Full Tank ते Full Tank पद्धतीने सरासरी", 12f, muted))
+        val reportCard = card()
+        reportCard.addView(text("एकूण अंतर", 13f, muted, true))
+        reportCard.addView(text("हे आकडे मुख्य पेजवरून अपडेट होतात.", 14f, navy))
+        reportCard.addView(text("CNG नोंदी आणि KM/KG सरासरी", 13f, muted, true))
+        reportPage.addView(reportCard)
+
+        val mapPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        mapPage.addView(text("📍 GPS प्रवास", 21f, navy, true))
+        val mapCard = card()
+        mapCard.addView(text("GPS ट्रॅकिंग", 16f, navy, true))
+        mapCard.addView(text("प्रवास सुरू केल्यावर अंतर आणि लोकेशन अपडेट होईल.", 14f, muted))
+        mapCard.addView(text("नकाशा दृश्य पुढील अपडेटमध्ये जोडले जाईल. सध्याचे GPS अंतर मोजणे सुरूच राहील.", 13f, blue))
+        mapPage.addView(mapCard)
+        mapPage.addView(button("लोकेशन सेटिंग उघडा", blue) {
+            startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        })
+
+        val morePage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        morePage.addView(text("⚙️ अधिक पर्याय", 21f, navy, true))
+        morePage.addView(text("डेटा सुरक्षित ठेवण्यासाठी वेळोवेळी बॅकअप घ्या.", 13f, muted))
+        morePage.addView(button("डेटा Backup / Share करा", blue) { shareBackup() })
+        morePage.addView(button("Samsung GPS / Battery Settings", yellow) {
+            startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        })
+        morePage.addView(text("अचूक CNG Average साठी सलग दोन Full Tank नोंदी आवश्यक आहेत.", 12f, muted))
+
+        val pages = listOf(home, cngPage, reportPage, mapPage, morePage)
+        val nav = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(4, 5, 4, 5)
+            setBackgroundColor(0xFFFFFFFF.toInt())
+            elevation = 8f
+        }
+        val names = listOf("मुख्य", "CNG", "रिपोर्ट", "GPS", "अधिक")
+        var selected = 0
+        fun showPage(index: Int) {
+            selected = index
+            pageHost.removeAllViews()
+            pageHost.addView(pages[index], FrameLayout.LayoutParams(-1, -1))
+            for (i in 0 until nav.childCount) {
+                (nav.getChildAt(i) as TextView).apply {
+                    setTextColor(if (i == selected) blue else muted)
+                    setBackgroundColor(if (i == selected) 0xFFEAF2FC.toInt() else 0xFFFFFFFF.toInt())
+                }
             }
-        })
-        root.addView(Button(this).apply { text = "डेटा Backup / Share करा"; setOnClickListener { shareBackup() } })
-        root.addView(label("Filling History आणि Average", 18f, navy, true))
-        history = label("", 13f, muted); root.addView(history)
-        root.addView(Button(this).apply {
-            text = "Samsung GPS / Battery Settings"
-            setOnClickListener { startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)) }
-        })
-        root.addView(label("टीप: अचूक CNG Average साठी सलग दोन Full Tank नोंदी आवश्यक आहेत.", 12f, muted))
-        setContentView(ScrollView(this).apply { addView(root) })
+            refresh()
+        }
+        names.forEachIndexed { index, name ->
+            val item = TextView(this).apply {
+                text = name
+                textSize = 12f
+                gravity = android.view.Gravity.CENTER
+                setPadding(2, 10, 2, 10)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setOnClickListener { showPage(index) }
+            }
+            nav.addView(item, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+        root.addView(nav, LinearLayout.LayoutParams(-1, -2))
+        setContentView(root)
+        showPage(0)
     }
 
     private fun ensurePermissionsAndStart() {
