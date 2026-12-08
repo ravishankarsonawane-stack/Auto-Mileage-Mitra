@@ -119,8 +119,13 @@ class MainActivity : AppCompatActivity() {
         fun row(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun button(caption: String, color: Int = blue, action: () -> Unit) = Button(this).apply {
             text = caption
+            isAllCaps = false
+            textSize = 16f
             setTextColor(if (color == yellow) navy else 0xFFFFFFFF.toInt())
-            setBackgroundTintList(android.content.res.ColorStateList.valueOf(color))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(color)
+                cornerRadius = 12f * resources.displayMetrics.density
+            }
             setOnClickListener { action() }
         }
 
