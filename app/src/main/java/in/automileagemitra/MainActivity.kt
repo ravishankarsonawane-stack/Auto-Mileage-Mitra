@@ -135,6 +135,18 @@ class MainActivity : AppCompatActivity() {
         homeTop.addView(gps)
         home.addView(homeTop)
 
+        val controls = row().apply { setPadding(0, 5, 0, 7) }
+        controls.addView(button("▶ प्रवास सुरू", blue) { ensurePermissionsAndStart() },
+            LinearLayout.LayoutParams(0, (52 * resources.displayMetrics.density).toInt(), 1f).apply { rightMargin = 6 })
+        controls.addView(button("■ थांबवा", yellow) {
+            if (prefs.getBoolean("tracking", false)) saveCurrentTrip()
+            stopService(Intent(this@MainActivity, GpsTrackingService::class.java))
+            prefs.edit().putBoolean("tracking", false).putFloat("current_speed_kmh", 0f)
+                .remove("tracking_start_ms").remove("last_lat").remove("last_lon").apply()
+            refresh()
+        }, LinearLayout.LayoutParams(0, (52 * resources.displayMetrics.density).toInt(), 1f).apply { leftMargin = 6 })
+        home.addView(controls)
+
         val gauge = card()
         gauge.addView(text("सध्याचा वेग", 13f, muted, true).apply {
             gravity = android.view.Gravity.CENTER
@@ -158,17 +170,6 @@ class MainActivity : AppCompatActivity() {
         stats.addView(secondMetrics)
         home.addView(stats, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
 
-        val controls = row()
-        controls.addView(button("▶ प्रवास सुरू", blue) { ensurePermissionsAndStart() },
-            LinearLayout.LayoutParams(0, 48, 1f).apply { rightMargin = 6 })
-        controls.addView(button("■ थांबवा", yellow) {
-            if (prefs.getBoolean("tracking", false)) saveCurrentTrip()
-            stopService(Intent(this@MainActivity, GpsTrackingService::class.java))
-            prefs.edit().putBoolean("tracking", false).putFloat("current_speed_kmh", 0f)
-                .remove("tracking_start_ms").remove("last_lat").remove("last_lon").apply()
-            refresh()
-        }, LinearLayout.LayoutParams(0, 48, 1f).apply { leftMargin = 6 })
-        home.addView(controls)
         
         val cngPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         cngPage.addView(text("⛽ CNG भरण्याची नोंद", 21f, navy, true))
@@ -227,7 +228,12 @@ class MainActivity : AppCompatActivity() {
         })
         morePage.addView(text("अचूक CNG Average साठी सलग दोन Full Tank नोंदी आवश्यक आहेत.", 12f, muted))
 
-        val pages = listOf(home, cngPage, reportPage, mapPage, morePage)
+        val cngScroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(0xFF111418.toInt())
+            addView(cngPage)
+        }
+        val pages = listOf(home, cngScroll, reportPage, mapPage, morePage)
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(3, 2, 3, 2)
