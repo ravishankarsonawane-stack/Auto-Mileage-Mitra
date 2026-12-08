@@ -100,9 +100,14 @@ class MainActivity : AppCompatActivity() {
 
         fun text(s: String, size: Float = 15f, color: Int = navy, bold: Boolean = false) =
             TextView(this).apply {
-                text = s; textSize = size; setTextColor(color)
-                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(2, 1, 2, 1)
+                text = s
+                textSize = size * 1.10f
+                setTextColor(color)
+                setTypeface(android.graphics.Typeface.create(
+                    "sans-serif", if (bold) android.graphics.Typeface.BOLD else android.graphics.Typeface.BOLD
+                ))
+                setIncludeFontPadding(true)
+                setPadding(3, 2, 3, 2)
             }
         fun card(): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
