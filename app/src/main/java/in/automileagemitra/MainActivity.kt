@@ -64,19 +64,20 @@ class MainActivity : AppCompatActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFFF4F7FC.toInt())
+            fitsSystemWindows = true
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(18, 10, 18, 10)
+            setPadding(14, 5, 14, 5)
             setBackgroundColor(navy)
         }
         val logo = TextView(this).apply {
-            text = "🛺"; textSize = 30f; setPadding(0, 0, 12, 0)
+            text = "🛺"; textSize = 25f; setPadding(0, 0, 9, 0)
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
-            text = "AUTO MILEAGE MITRA"; textSize = 18f
+            text = "AUTO MILEAGE MITRA"; textSize = 16f
             setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
@@ -92,7 +93,7 @@ class MainActivity : AppCompatActivity() {
         root.addView(header)
 
         val pageHost = FrameLayout(this).apply {
-            setPadding(14, 12, 14, 8)
+            setPadding(10, 7, 10, 5)
         }
         root.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -100,17 +101,17 @@ class MainActivity : AppCompatActivity() {
             TextView(this).apply {
                 text = s; textSize = size; setTextColor(color)
                 if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setPadding(2, 3, 2, 3)
+                setPadding(2, 1, 2, 1)
             }
         fun card(): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(14, 10, 14, 10)
+            setPadding(10, 7, 10, 7)
             setBackgroundColor(0xFFFFFFFF.toInt())
             elevation = 2f
         }
         fun metric(caption: String, value: TextView): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(12, 9, 8, 9)
+            setPadding(8, 5, 6, 5)
             addView(text(caption, 12f, muted, true))
             addView(value)
         }
@@ -138,7 +139,7 @@ class MainActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
         })
         speedometer = SpeedometerView(this)
-        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (205 * resources.displayMetrics.density).toInt()))
+        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (155 * resources.displayMetrics.density).toInt()))
         home.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
 
         val stats = card()
@@ -226,7 +227,8 @@ class MainActivity : AppCompatActivity() {
         val pages = listOf(home, cngPage, reportPage, mapPage, morePage)
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(4, 5, 4, 5)
+            setPadding(3, 2, 3, 2)
+            minimumHeight = (48 * resources.displayMetrics.density).toInt()
             setBackgroundColor(0xFFFFFFFF.toInt())
             elevation = 8f
         }
@@ -249,7 +251,8 @@ class MainActivity : AppCompatActivity() {
                 text = name
                 textSize = 12f
                 gravity = android.view.Gravity.CENTER
-                setPadding(2, 10, 2, 10)
+                setPadding(1, 5, 1, 5)
+                minHeight = (44 * resources.displayMetrics.density).toInt()
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setOnClickListener { showPage(index) }
             }
