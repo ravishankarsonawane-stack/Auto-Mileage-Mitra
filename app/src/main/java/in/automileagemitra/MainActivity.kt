@@ -121,7 +121,11 @@ class MainActivity : AppCompatActivity() {
             text = caption
             isAllCaps = false
             textSize = 16f
-            setTextColor(if (color == yellow) navy else 0xFFFFFFFF.toInt())
+            // High-contrast app-style buttons: dark text on yellow, white on orange.
+            setTextColor(if (color == yellow) 0xFF171B20.toInt() else 0xFFFFFFFF.toInt())
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            minHeight = (50 * resources.displayMetrics.density).toInt()
+            elevation = 3f
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(color)
                 cornerRadius = 12f * resources.displayMetrics.density
