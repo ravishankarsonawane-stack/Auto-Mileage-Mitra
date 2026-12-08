@@ -61,7 +61,7 @@ class MainActivity : AppCompatActivity() {
         val navy = 0xFFF5F5F5.toInt()
         val blue = 0xFFFF8A00.toInt()
         val yellow = 0xFFFFD400.toInt()
-        val muted = 0xFFB8BEC7.toInt()
+        val muted = 0xFFFFFFFF.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(0xFF111418.toInt())
@@ -183,13 +183,24 @@ class MainActivity : AppCompatActivity() {
             hint = "भरलेले CNG किलो (उदा. 3.20)"
             inputType = 8194
             setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFFCDD2D8.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD400.toInt())
         }
         val rupees = EditText(this).apply {
             hint = "एकूण रुपये (ऐच्छिक)"
             inputType = 2
             setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt())
+            setHintTextColor(0xFFCDD2D8.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD400.toInt())
         }
-        val full = CheckBox(this).apply { text = "टाकी पूर्ण भरली (Full Tank)"; isChecked = true }
+        val full = CheckBox(this).apply {
+            text = "टाकी पूर्ण भरली (Full Tank)"
+            setTextColor(0xFFFFFFFF.toInt())
+            buttonTintList = android.content.res.ColorStateList.valueOf(0xFFFFD400.toInt())
+            isChecked = true
+        }
         cngPage.addView(kg)
         cngPage.addView(rupees)
         cngPage.addView(full)
@@ -200,7 +211,7 @@ class MainActivity : AppCompatActivity() {
             kg.text.clear(); rupees.text.clear(); refresh(); toast("CNG नोंद सेव्ह झाली")
         })
         cngPage.addView(text("अलीकडील Filling", 16f, navy, true))
-        history = text("अजून Filling नोंद नाही.", 12f, muted)
+        history = text("अजून Filling नोंद नाही.", 12f, 0xFFFFFFFF.toInt())
         cngPage.addView(history)
 
         val reportPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
