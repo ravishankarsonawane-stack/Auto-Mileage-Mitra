@@ -64,28 +64,28 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        val navy = 0xFFF5F5F5.toInt()
+        val navy = 0xFFFFFFFF.toInt()
         val blue = 0xFFFF8A00.toInt()
         val yellow = 0xFFFFD400.toInt()
         val muted = 0xFFFFFFFF.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF111418.toInt())
+            setBackgroundColor(0xFF000000.toInt())
             fitsSystemWindows = true
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPadding(14, 5, 14, 5)
-            setBackgroundColor(0xFF171B20.toInt())
+            setBackgroundColor(0xFF000000.toInt())
         }
         val logo = TextView(this).apply {
             text = "🛺"; textSize = 31f; setPadding(0, 0, 10, 0)
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
-            text = "AUTO MILEAGE MITRA"; textSize = 16f
-            setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
+            text = "Auto Mileage Mitra"; textSize = 19f
+            setTextColor(0xFFFFD400.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
             text = "तुमचा प्रवास • तुमचा हिशोब"; textSize = 11f
@@ -94,7 +94,7 @@ class MainActivity : AppCompatActivity() {
         header.addView(logo)
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val live = TextView(this).apply {
-            text = "● GPS"; textSize = 12f; setTextColor(0xFFFFD34F.toInt())
+            text = "⚙"; textSize = 26f; setTextColor(0xFFFFD400.toInt())
         }
         header.addView(live)
         root.addView(header)
@@ -119,16 +119,16 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(10, 7, 10, 7)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF090909.toInt())
+                setColor(0xFF050505.toInt())
                 cornerRadius = 16f * resources.displayMetrics.density
-                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
             elevation = 4f
         }
         fun metric(caption: String, value: TextView): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(8, 5, 6, 5)
-            addView(text(caption, 13f, 0xFFFFA45C.toInt(), true))
+            addView(text(caption, 13f, 0xFFFFD400.toInt(), true))
             addView(value)
         }
         fun row(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -151,7 +151,7 @@ class MainActivity : AppCompatActivity() {
         val home = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val homeTop = row()
         val welcome = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        welcome.addView(text("आजचा प्रवास", 19f, navy, true))
+        welcome.addView(text("आजचा प्रवास", 19f, 0xFFFFD400.toInt(), true))
         status = text("● प्रवास बंद आहे", 12f, muted, true)
         welcome.addView(status)
         homeTop.addView(welcome, LinearLayout.LayoutParams(0, -2, 1f))
@@ -176,7 +176,7 @@ class MainActivity : AppCompatActivity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFF050505.toInt())
                 cornerRadius = 20f * resources.displayMetrics.density
-                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
         }
         gauge.addView(text("LIVE SPEEDOMETER", 13f, 0xFFFFA45C.toInt(), true).apply {
@@ -189,9 +189,9 @@ class MainActivity : AppCompatActivity() {
         val stats = card().apply {
             setPadding(10, 8, 10, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF17100A.toInt())
+                setColor(0xFF050505.toInt())
                 cornerRadius = 18f * resources.displayMetrics.density
-                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFC400.toInt())
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
         }
         val firstMetrics = row()
@@ -221,7 +221,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(5, 5, 5, 5)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFC400.toInt())
+                setColor(0xFF090909.toInt())
                 cornerRadius = 18f * resources.displayMetrics.density
                 setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
             }
@@ -362,7 +362,7 @@ class MainActivity : AppCompatActivity() {
 
         val cngScroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(0xFF111418.toInt())
+            setBackgroundColor(0xFF000000.toInt())
             addView(cngPage)
         }
         val pages = listOf(home, cngScroll, reportPage, mapPage, morePage)
@@ -373,7 +373,7 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(0xFF171B20.toInt())
             elevation = 8f
         }
-        val names = listOf("मुख्य", "CNG", "रिपोर्ट", "GPS", "अधिक")
+        val names = listOf("⌂\nमुख्य", "⛽\nCNG", "▥\nरिपोर्ट", "●\nGPS", "⚙\nअधिक")
         var selected = 0
         fun showPage(index: Int) {
             selected = index
@@ -382,7 +382,7 @@ class MainActivity : AppCompatActivity() {
             for (i in 0 until nav.childCount) {
                 (nav.getChildAt(i) as TextView).apply {
                     setTextColor(if (i == selected) blue else muted)
-                    setBackgroundColor(if (i == selected) 0xFF3A2A12.toInt() else 0xFF171B20.toInt())
+                    setBackgroundColor(if (i == selected) 0xFF332900.toInt() else 0xFF000000.toInt())
                 }
             }
             refresh()
