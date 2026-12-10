@@ -402,7 +402,7 @@ class MainActivity : AppCompatActivity() {
             lines.add(
                 "दिनांक: ${o.optString("date")}\n" +
                 "CNG भरले: ${String.format(Locale.getDefault(), "%.2f", o.optDouble("kg"))} KG" +
-                if (cost > 0) "   |   खर्च: ₹${String.format(Locale.getDefault(), "%.0f", cost)}" else "" +
+                (if (cost > 0) "   |   खर्च: ₹${String.format(Locale.getDefault(), "%.0f", cost)}" else "") +
                 "\n$detail\n$mileage"
             )
         }
