@@ -35,6 +35,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var average: TextView
     private lateinit var topSpeed: TextView
     private lateinit var tripHistory: TextView
+    private lateinit var fillReport: TextView
     private val requestCode = 71
     private val uiHandler = Handler(Looper.getMainLooper())
     private val refreshTask = object : Runnable {
@@ -322,14 +323,22 @@ class MainActivity : AppCompatActivity() {
         cngScrollContent.addView(cngActions, 0)
         cngPage.addView(cngScrollContent)
         val reportPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        reportPage.addView(text("📊 मायलेज रिपोर्ट", 21f, navy, true))
-        reportPage.addView(text("प्रत्येक ट्रिप आणि दिवसाचा एकूण प्रवास", 12f, muted))
+        reportPage.addView(text("📊 REPORTS & MILEAGE", 22f, yellow, true))
+        reportPage.addView(text("प्रत्येक Filling मधील अंतर आणि प्रत्यक्ष मायलेज", 13f, muted, true))
+        val reportScroll = ScrollView(this).apply { isFillViewport = true }
+        val reportContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val reportCard = card()
-        reportCard.addView(text("ट्रिप इतिहास", 15f, yellow, true))
-        tripHistory = text("अजून ट्रिप नोंद नाही.", 13f, navy)
-        reportCard.addView(tripHistory)
-        reportCard.addView(text("CNG नोंदी आणि KM/KG सरासरी", 13f, muted, true))
-        reportPage.addView(reportCard)
+        reportCard.addView(text("CNG FILLING REPORT", 17f, yellow, true))
+        fillReport = text("अजून Filling नोंद नाही.", 14f, 0xFFFFFFFF.toInt(), true)
+        reportCard.addView(fillReport)
+        reportContent.addView(reportCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
+        val tripCard = card()
+        tripCard.addView(text("TRIP HISTORY", 17f, yellow, true))
+        tripHistory = text("अजून ट्रिप नोंद नाही.", 14f, 0xFFFFFFFF.toInt(), true)
+        tripCard.addView(tripHistory)
+        reportContent.addView(tripCard)
+        reportScroll.addView(reportContent)
+        reportPage.addView(reportScroll)
 
         val mapPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         mapPage.addView(text("📍 GPS प्रवास", 21f, navy, true))
@@ -495,6 +504,34 @@ class MainActivity : AppCompatActivity() {
             )
         }
         history.text = if (lines.isEmpty()) "अजून Filling नोंद नाही. पहिली Filling सेव्ह केल्यावर हिशोब सुरू होईल." else lines.joinToString("\n\n────────────\n\n")
+        if (::fillReport.isInitialized) {
+            var totalKg = 0.0
+            var totalCost = 0.0
+            var totalIntervalKm = 0.0
+            val reportLines = mutableListOf<String>()
+            for (i in 0 until arr.length()) {
+                val o = arr.getJSONObject(i)
+                val kg = o.optDouble("kg", 0.0)
+                val cost = o.optDouble("rupees", 0.0)
+                val km = o.optDouble("tripKm", 0.0)
+                val avg = o.optDouble("average", 0.0)
+                totalKg += kg
+                totalCost += cost
+                if (i > 0) totalIntervalKm += km
+                val intervalText = if (i == 0) "पहिली Filling — आधीची नोंद उपलब्ध नाही"
+                    else "मागील Filling ते ही Filling: ${String.format(Locale.getDefault(), "%.2f", km)} KM"
+                val avgText = if (avg > 0) "मायलेज: ${String.format(Locale.getDefault(), "%.2f", avg)} KM/KG"
+                    else "मायलेज: दोन सलग Full Tank नोंदी आवश्यक"
+                reportLines.add(
+                    "FILLING ${i + 1}  •  ${o.optString("date")}\n" +
+                    "CNG: ${String.format(Locale.getDefault(), "%.2f", kg)} KG   |   खर्च: ₹${String.format(Locale.getDefault(), "%.0f", cost)}\n" +
+                    "$intervalText\n$avgText"
+                )
+            }
+            val summary = "एकूण CNG: ${String.format(Locale.getDefault(), "%.2f", totalKg)} KG   |   एकूण खर्च: ₹${String.format(Locale.getDefault(), "%.0f", totalCost)}\n" +
+                "नोंदवलेल्या Filling मधील एकूण अंतर: ${String.format(Locale.getDefault(), "%.2f", totalIntervalKm)} KM\n\n"
+            fillReport.text = if (reportLines.isEmpty()) "अजून Filling नोंद नाही." else summary + reportLines.asReversed().joinToString("\n\n────────────────\n\n")
+        }
         if (::tripHistory.isInitialized) {
             val trips = JSONArray(prefs.getString("trips", "[]"))
             val tripLines = mutableListOf<String>()
