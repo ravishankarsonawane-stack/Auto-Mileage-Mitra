@@ -117,13 +117,17 @@ class MainActivity : AppCompatActivity() {
         fun card(): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(10, 7, 10, 7)
-            setBackgroundColor(0xFF242A30.toInt())
-            elevation = 3f
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF090909.toInt())
+                cornerRadius = 16f * resources.displayMetrics.density
+                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
+            }
+            elevation = 4f
         }
         fun metric(caption: String, value: TextView): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(8, 5, 6, 5)
-            addView(text(caption, 12f, muted, true))
+            addView(text(caption, 13f, 0xFFFFA45C.toInt(), true))
             addView(value)
         }
         fun row(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -166,24 +170,38 @@ class MainActivity : AppCompatActivity() {
         }, LinearLayout.LayoutParams(0, (52 * resources.displayMetrics.density).toInt(), 1f).apply { leftMargin = 6 })
         home.addView(controls)
 
-        val gauge = card()
-        gauge.addView(text("सध्याचा वेग", 13f, muted, true).apply {
+        val gauge = card().apply {
+            setPadding(8, 7, 8, 8)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF050505.toInt())
+                cornerRadius = 20f * resources.displayMetrics.density
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
+            }
+        }
+        gauge.addView(text("LIVE SPEEDOMETER", 13f, 0xFFFFA45C.toInt(), true).apply {
             gravity = android.view.Gravity.CENTER
         })
         speedometer = SpeedometerView(this)
         gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (155 * resources.displayMetrics.density).toInt()))
         home.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
 
-        val stats = card()
+        val stats = card().apply {
+            setPadding(10, 8, 10, 8)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF17100A.toInt())
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFC400.toInt())
+            }
+        }
         val firstMetrics = row()
-        distance = text("0.0 KM", 28f, yellow, true)
-        dailyDistance = text("0.0 KM", 25f, 0xFFFFFFFF.toInt(), true)
+        distance = text("0.0 KM", 31f, 0xFFFFFFFF.toInt(), true)
+        dailyDistance = text("0.0 KM", 29f, 0xFFFFC400.toInt(), true)
         firstMetrics.addView(metric("या ट्रिपचे अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
         firstMetrics.addView(metric("आजचे एकूण KM", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(firstMetrics)
         val secondMetrics = row()
-        average = text("0 KM/H", 17f, blue, true)
-        topSpeed = text("0 KM/H", 17f, blue, true)
+        average = text("0 KM/H", 21f, 0xFFFFFFFF.toInt(), true)
+        topSpeed = text("0 KM/H", 21f, 0xFFFFA45C.toInt(), true)
         secondMetrics.addView(metric("सरासरी वेग", average), LinearLayout.LayoutParams(0, -2, 1f))
         secondMetrics.addView(metric("कमाल वेग", topSpeed), LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(secondMetrics)
@@ -545,7 +563,7 @@ private class SpeedometerView(context: android.content.Context) : View(context) 
         val cx = width / 2f; val cy = height * .57f; val radius = minOf(width * .39f, height * .43f)
         val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
         arc.color = 0xFF3B4148.toInt(); canvas.drawArc(oval, 135f, 270f, false, arc)
-        arc.color = 0xFFFFD400.toInt(); canvas.drawArc(oval, 135f, 270f * speed / 160f, false, arc)
+        arc.color = 0xFFFF8A00.toInt(); canvas.drawArc(oval, 135f, 270f * speed / 160f, false, arc)
         for (i in 0..16) {
             val a = Math.toRadians(135.0 + i * 270.0 / 16)
             val inner = radius - 14f; val outer = radius + 2f
@@ -557,7 +575,7 @@ private class SpeedometerView(context: android.content.Context) : View(context) 
         val a = Math.toRadians(135.0 + 270.0 * speed / 160f)
         canvas.drawLine(cx, cy, cx+(radius-48f)*kotlin.math.cos(a).toFloat(), cy+(radius-48f)*kotlin.math.sin(a).toFloat(), needle)
         canvas.drawCircle(cx, cy, 8f, needle)
-        txt.color = 0xFFFFFFFF.toInt(); txt.textSize = 46f
+        txt.color = 0xFFFFFFFF.toInt(); txt.textSize = 54f
         canvas.drawText(String.format(Locale.getDefault(), "%.0f", speed), cx, cy+58f, txt)
         txt.color = 0xFFFF8A00.toInt(); txt.textSize = 14f
         canvas.drawText("KM/H", cx, cy+82f, txt)
