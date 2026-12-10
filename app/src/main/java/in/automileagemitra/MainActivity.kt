@@ -27,6 +27,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var gps: TextView
     private lateinit var history: TextView
     private lateinit var fillProgress: TextView
+    private lateinit var fillKgValue: TextView
+    private lateinit var fillCostValue: TextView
+    private lateinit var previousFillDistance: TextView
+    private lateinit var fillMileageValue: TextView
     private lateinit var speedometer: SpeedometerView
     private lateinit var average: TextView
     private lateinit var topSpeed: TextView
@@ -187,61 +191,118 @@ class MainActivity : AppCompatActivity() {
 
         
         val cngPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        cngPage.addView(text("⛽ CNG मायलेज हिशोब", 21f, yellow, true))
-        cngPage.addView(text("प्रत्येक CNG भरल्यानंतर किलो आणि खर्च नोंदवा.", 13f, muted))
-        val progressCard = card()
-        progressCard.addView(text("शेवटच्या Filling नंतर", 14f, yellow, true))
-        fillProgress = text("0.00 KM", 30f, 0xFFFFFFFF.toInt(), true)
-        progressCard.addView(fillProgress)
-        progressCard.addView(text("हे अंतर पुढील Filling होईपर्यंत वाढत राहील.", 12f, muted))
-        cngPage.addView(progressCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
+        val cngScrollContent = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(3, 3, 3, 12)
+        }
+        cngScrollContent.addView(text("CNG Mileage Details", 22f, yellow, true))
+        cngScrollContent.addView(text("प्रत्येक Filling नंतरचा स्पष्ट हिशोब", 13f, muted, true))
+
+        val mileagePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(5, 5, 5, 5)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFC400.toInt())
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
+            }
+            elevation = 5f
+        }
+        val panelTitle = text("⛽  CNG मायलेज माहिती", 19f, 0xFF101010.toInt(), true)
+        panelTitle.setPadding(10, 8, 10, 8)
+        mileagePanel.addView(panelTitle)
+        fun metricTile(title: String, value: TextView): LinearLayout {
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(10, 12, 6, 12)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF090909.toInt())
+                    cornerRadius = 10f * resources.displayMetrics.density
+                    setStroke((1 * resources.displayMetrics.density).toInt(), 0xFFFFC400.toInt())
+                }
+                addView(text(title, 14f, 0xFFFFFFFF.toInt(), true))
+                addView(value)
+            }
+        }
+        val topGrid = row()
+        fillProgress = text("0.00 KM", 29f, 0xFF39E600.toInt(), true)
+        fillKgValue = text("-- KG", 27f, 0xFF00DDEB.toInt(), true)
+        topGrid.addView(metricTile("शेवटच्या Filling नंतर चाललेले अंतर", fillProgress),
+            LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = 4 })
+        topGrid.addView(metricTile("CNG भरलेली मात्रा", fillKgValue),
+            LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = 4 })
+        mileagePanel.addView(topGrid)
+        val bottomGrid = row().apply { setPadding(0, 6, 0, 0) }
+        fillCostValue = text("₹ --", 27f, yellow, true)
+        previousFillDistance = text("-- KM", 27f, 0xFFE34BEF.toInt(), true)
+        bottomGrid.addView(metricTile("खर्च झालेले पैसे", fillCostValue),
+            LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = 4 })
+        bottomGrid.addView(metricTile("मागील Filling पासून चाललेले अंतर", previousFillDistance),
+            LinearLayout.LayoutParams(0, -1, 1f).apply { leftMargin = 4 })
+        mileagePanel.addView(bottomGrid)
+        val averagePanel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            setPadding(12, 10, 12, 10)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF090909.toInt())
+                cornerRadius = 12f * resources.displayMetrics.density
+                setStroke((2 * resources.displayMetrics.density).toInt(), yellow)
+            }
+        }
+        averagePanel.addView(text("KM/KG मायलेज", 17f, 0xFFFFFFFF.toInt(), true),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        fillMileageValue = text("-- KM/KG", 27f, 0xFF39E600.toInt(), true)
+        averagePanel.addView(fillMileageValue)
+        mileagePanel.addView(averagePanel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6 })
+        cngScrollContent.addView(mileagePanel, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 8; bottomMargin = 12 })
 
         val formCard = card()
-        formCard.addView(text("नवीन CNG Filling", 17f, yellow, true))
+        formCard.addView(text("नवीन CNG Filling", 18f, yellow, true))
         val kg = EditText(this).apply {
             hint = "भरलेले CNG किलो (उदा. 3.20)"
-            textSize = 18f
-            inputType = 8194
-            setSingleLine(true)
-            setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFFCDD2D8.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD400.toInt())
+            textSize = 18f; inputType = 8194; setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFFCDD2D8.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(yellow)
         }
         val rupees = EditText(this).apply {
             hint = "एकूण रुपये (ऐच्छिक)"
-            textSize = 18f
-            inputType = 2
-            setSingleLine(true)
-            setTextColor(0xFFFFFFFF.toInt())
-            setHintTextColor(0xFFCDD2D8.toInt())
-            backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFFD400.toInt())
+            textSize = 18f; inputType = 2; setSingleLine(true)
+            setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFFCDD2D8.toInt())
+            backgroundTintList = android.content.res.ColorStateList.valueOf(yellow)
         }
         val full = CheckBox(this).apply {
-            text = "टाकी पूर्ण भरली (Full Tank)"
-            textSize = 16f
-            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
+            text = "टाकी पूर्ण भरली (Full Tank)"; textSize = 16f
+            typeface = android.graphics.Typeface.DEFAULT_BOLD
             setTextColor(0xFFFFFFFF.toInt())
-            buttonTintList = android.content.res.ColorStateList.valueOf(0xFFFFD400.toInt())
+            buttonTintList = android.content.res.ColorStateList.valueOf(yellow)
             isChecked = true
         }
-        formCard.addView(kg)
-        formCard.addView(rupees)
-        formCard.addView(full)
+        formCard.addView(kg); formCard.addView(rupees); formCard.addView(full)
         formCard.addView(button("Filling सेव्ह करा", yellow) {
             val k = kg.text.toString().toDoubleOrNull()
             if (k == null || k <= 0) { toast("कृपया योग्य CNG किलो भरा"); return@button }
             saveFill(k, rupees.text.toString().toDoubleOrNull() ?: 0.0, full.isChecked)
             kg.text.clear(); rupees.text.clear(); refresh(); toast("CNG नोंद सेव्ह झाली")
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6 })
-        cngPage.addView(formCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
-
-        cngPage.addView(text("Filling नुसार चाललेले अंतर", 17f, yellow, true))
-        cngPage.addView(text("खालील प्रत्येक नोंदीत त्या Filling पासून पुढील Filling पर्यंतचे KM दिसतील.", 12f, muted))
+        })
+        formCard.visibility = View.GONE
+        cngScrollContent.addView(formCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
         val historyCard = card()
-        history = text("अजून Filling नोंद नाही.", 13f, 0xFFFFFFFF.toInt())
+        historyCard.addView(text("Filling History", 18f, yellow, true))
+        history = text("अजून Filling नोंद नाही.", 14f, 0xFFFFFFFF.toInt())
         historyCard.addView(history)
-        cngPage.addView(historyCard)
-
+        historyCard.visibility = View.GONE
+        cngScrollContent.addView(historyCard)
+        val cngActions = row().apply { setPadding(0, 5, 0, 8) }
+        cngActions.addView(button("⛽ New Filling", blue) {
+            formCard.visibility = if (formCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+            if (formCard.visibility == View.VISIBLE) cngScrollContent.post { cngScrollContent.requestChildFocus(formCard, formCard) }
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 4 })
+        cngActions.addView(button("▤ View History", yellow) {
+            historyCard.visibility = if (historyCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 4 })
+        cngScrollContent.addView(cngActions, 0)
+        cngPage.addView(cngScrollContent)
         val reportPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         reportPage.addView(text("📊 मायलेज रिपोर्ट", 21f, navy, true))
         reportPage.addView(text("प्रत्येक ट्रिप आणि दिवसाचा एकूण प्रवास", 12f, muted))
@@ -380,6 +441,15 @@ class MainActivity : AppCompatActivity() {
             (currentOdometer - lastFill.optDouble("kmAtFill", currentOdometer)).coerceAtLeast(0.0) else 0.0
         if (::fillProgress.isInitialized) {
             fillProgress.text = String.format(Locale.getDefault(), "%.2f KM", kmAfterLastFill)
+            fillKgValue.text = if (lastFill != null) String.format(Locale.getDefault(), "%.2f KG", lastFill.optDouble("kg")) else "-- KG"
+            fillCostValue.text = if (lastFill != null && lastFill.optDouble("rupees") > 0)
+                String.format(Locale.getDefault(), "₹ %.0f", lastFill.optDouble("rupees")) else "₹ --"
+            val previousInterval = if (lastFill != null) lastFill.optDouble("tripKm", 0.0) else 0.0
+            previousFillDistance.text = if (arr.length() > 1)
+                String.format(Locale.getDefault(), "%.2f KM", previousInterval) else "-- KM"
+            val lastAverage = if (lastFill != null) lastFill.optDouble("average", 0.0) else 0.0
+            fillMileageValue.text = if (lastAverage > 0)
+                String.format(Locale.getDefault(), "%.2f KM/KG", lastAverage) else "-- KM/KG"
         }
         val lines = mutableListOf<String>()
         for (i in arr.length()-1 downTo 0) {
