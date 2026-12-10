@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var dailyDistance: TextView
     private lateinit var gps: TextView
     private lateinit var history: TextView
+    private lateinit var fillProgress: TextView
     private lateinit var speedometer: SpeedometerView
     private lateinit var average: TextView
     private lateinit var topSpeed: TextView
@@ -186,10 +187,20 @@ class MainActivity : AppCompatActivity() {
 
         
         val cngPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        cngPage.addView(text("⛽ CNG भरण्याची नोंद", 21f, navy, true))
-        cngPage.addView(text("प्रत्येक वेळी किलो आणि खर्च नोंदवा", 12f, muted))
+        cngPage.addView(text("⛽ CNG मायलेज हिशोब", 21f, yellow, true))
+        cngPage.addView(text("प्रत्येक CNG भरल्यानंतर किलो आणि खर्च नोंदवा.", 13f, muted))
+        val progressCard = card()
+        progressCard.addView(text("शेवटच्या Filling नंतर", 14f, yellow, true))
+        fillProgress = text("0.00 KM", 30f, 0xFFFFFFFF.toInt(), true)
+        progressCard.addView(fillProgress)
+        progressCard.addView(text("हे अंतर पुढील Filling होईपर्यंत वाढत राहील.", 12f, muted))
+        cngPage.addView(progressCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
+
+        val formCard = card()
+        formCard.addView(text("नवीन CNG Filling", 17f, yellow, true))
         val kg = EditText(this).apply {
             hint = "भरलेले CNG किलो (उदा. 3.20)"
+            textSize = 18f
             inputType = 8194
             setSingleLine(true)
             setTextColor(0xFFFFFFFF.toInt())
@@ -198,6 +209,7 @@ class MainActivity : AppCompatActivity() {
         }
         val rupees = EditText(this).apply {
             hint = "एकूण रुपये (ऐच्छिक)"
+            textSize = 18f
             inputType = 2
             setSingleLine(true)
             setTextColor(0xFFFFFFFF.toInt())
@@ -206,22 +218,29 @@ class MainActivity : AppCompatActivity() {
         }
         val full = CheckBox(this).apply {
             text = "टाकी पूर्ण भरली (Full Tank)"
+            textSize = 16f
+            typeface = android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD)
             setTextColor(0xFFFFFFFF.toInt())
             buttonTintList = android.content.res.ColorStateList.valueOf(0xFFFFD400.toInt())
             isChecked = true
         }
-        cngPage.addView(kg)
-        cngPage.addView(rupees)
-        cngPage.addView(full)
-        cngPage.addView(button("Filling सेव्ह करा", yellow) {
+        formCard.addView(kg)
+        formCard.addView(rupees)
+        formCard.addView(full)
+        formCard.addView(button("Filling सेव्ह करा", yellow) {
             val k = kg.text.toString().toDoubleOrNull()
             if (k == null || k <= 0) { toast("कृपया योग्य CNG किलो भरा"); return@button }
             saveFill(k, rupees.text.toString().toDoubleOrNull() ?: 0.0, full.isChecked)
             kg.text.clear(); rupees.text.clear(); refresh(); toast("CNG नोंद सेव्ह झाली")
-        })
-        cngPage.addView(text("अलीकडील Filling", 16f, navy, true))
-        history = text("अजून Filling नोंद नाही.", 12f, 0xFFFFFFFF.toInt())
-        cngPage.addView(history)
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = 6 })
+        cngPage.addView(formCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 12 })
+
+        cngPage.addView(text("Filling नुसार चाललेले अंतर", 17f, yellow, true))
+        cngPage.addView(text("खालील प्रत्येक नोंदीत त्या Filling पासून पुढील Filling पर्यंतचे KM दिसतील.", 12f, muted))
+        val historyCard = card()
+        history = text("अजून Filling नोंद नाही.", 13f, 0xFFFFFFFF.toInt())
+        historyCard.addView(history)
+        cngPage.addView(historyCard)
 
         val reportPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         reportPage.addView(text("📊 मायलेज रिपोर्ट", 21f, navy, true))
@@ -355,14 +374,39 @@ class MainActivity : AppCompatActivity() {
         status.text = if (prefs.getBoolean("tracking", false)) "प्रवास सुरू आहे" else "प्रवास बंद आहे"
         gps.text = "GPS सेवा: ${if (prefs.getBoolean("tracking", false)) "चालू" else "बंद"}"
         val arr = JSONArray(prefs.getString("fills", "[]"))
+        val currentOdometer = prefs.getFloat("distance_km", 0f).toDouble()
+        val lastFill = if (arr.length() > 0) arr.getJSONObject(arr.length() - 1) else null
+        val kmAfterLastFill = if (lastFill != null)
+            (currentOdometer - lastFill.optDouble("kmAtFill", currentOdometer)).coerceAtLeast(0.0) else 0.0
+        if (::fillProgress.isInitialized) {
+            fillProgress.text = String.format(Locale.getDefault(), "%.2f KM", kmAfterLastFill)
+        }
         val lines = mutableListOf<String>()
         for (i in arr.length()-1 downTo 0) {
             val o = arr.getJSONObject(i)
             val avg = o.optDouble("average", 0.0)
-            lines.add("${o.optString("date")}  |  ${o.optDouble("kg")} KG  |  ${o.optDouble("tripKm")} KM" +
-                if (avg > 0) "  |  ${"%.2f".format(avg)} KM/KG" else "  |  Average पुढील Full Filling नंतर")
+            val intervalKm = o.optDouble("tripKm", 0.0)
+            val cost = o.optDouble("rupees", 0.0)
+            val detail = if (i == 0) {
+                "पहिली Filling — पुढील Filling पासून अंतर मोजले जाईल"
+            } else {
+                "मागील Filling पासून चालले: ${String.format(Locale.getDefault(), "%.2f", intervalKm)} KM"
+            }
+            val mileage = if (avg > 0) {
+                "मायलेज: ${String.format(Locale.getDefault(), "%.2f", avg)} KM/KG"
+            } else if (i == 0) {
+                "मायलेज: पुढील Full Tank नोंदीनंतर"
+            } else {
+                "मायलेज: सलग दोन Full Tank नोंदी आवश्यक"
+            }
+            lines.add(
+                "दिनांक: ${o.optString("date")}\n" +
+                "CNG भरले: ${String.format(Locale.getDefault(), "%.2f", o.optDouble("kg"))} KG" +
+                if (cost > 0) "   |   खर्च: ₹${String.format(Locale.getDefault(), "%.0f", cost)}" else "" +
+                "\n$detail\n$mileage"
+            )
         }
-        history.text = if (lines.isEmpty()) "अजून Filling नोंद नाही." else lines.joinToString("\n\n")
+        history.text = if (lines.isEmpty()) "अजून Filling नोंद नाही. पहिली Filling सेव्ह केल्यावर हिशोब सुरू होईल." else lines.joinToString("\n\n────────────\n\n")
         if (::tripHistory.isInitialized) {
             val trips = JSONArray(prefs.getString("trips", "[]"))
             val tripLines = mutableListOf<String>()
