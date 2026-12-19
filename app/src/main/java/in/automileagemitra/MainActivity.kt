@@ -534,12 +534,18 @@ class MainActivity : AppCompatActivity() {
             }
             val overallAverage = if (measuredKg > 0) measuredKm / measuredKg else 0.0
             val avgSummary = if (overallAverage > 0)
-                "सरासरी मायलेज: ${String.format(Locale.getDefault(), "%.2f", overallAverage)} KM/KG"
-            else "सरासरी मायलेज: दोन सलग Full Tank नोंदी झाल्यावर दिसेल"
-            val summary = "एकूण अंतर: ${String.format(Locale.getDefault(), "%.2f", totalIntervalKm)} KM\n" +
-                "एकूण CNG: ${String.format(Locale.getDefault(), "%.2f", totalKg)} KG   |   एकूण खर्च: ₹${String.format(Locale.getDefault(), "%.0f", totalCost)}\n" +
-                "$avgSummary\n\nFILLING WISE तपशील (नवीन ते जुनी):\n\n"
-            fillReport.text = if (reportLines.isEmpty()) "अजून Filling नोंद नाही." else summary + reportLines.asReversed().joinToString("\n\n────────────────\n\n")
+                "⭐ एकूण सरासरी मायलेज: ${String.format(Locale.getDefault(), "%.2f", overallAverage)} KM/KG"
+            else "⭐ सरासरी मायलेज: दोन सलग Full Tank नोंदी झाल्यावर दिसेल"
+            val summary = "━━━━━━━━━━━━━━━━━━━━\n" +
+                "📌 एकूण हिशोब\n" +
+                "चाललेले अंतर: ${String.format(Locale.getDefault(), "%.2f", totalIntervalKm)} KM\n" +
+                "मायलेजसाठी मोजलेला CNG: ${String.format(Locale.getDefault(), "%.2f", measuredKg)} KG\n" +
+                "एकूण Filling खर्च: ₹${String.format(Locale.getDefault(), "%.0f", totalCost)}\n" +
+                "$avgSummary\n" +
+                "मायलेज कसे काढले? अंतर (KM) ÷ CNG (KG)\n" +
+                "━━━━━━━━━━━━━━━━━━━━\n\n" +
+                "🧾 प्रत्येक Filling चा तपशील (नवीन ते जुनी)\n\n"
+            fillReport.text = if (reportLines.isEmpty()) "अजून Filling नोंद नाही." else summary + reportLines.asReversed().joinToString("\n\n━━━━━━━━━━━━━━━━━━━━\n\n")
         }
         if (::tripHistory.isInitialized) {
             val trips = JSONArray(prefs.getString("trips", "[]"))
