@@ -508,6 +508,8 @@ class MainActivity : AppCompatActivity() {
             var totalKg = 0.0
             var totalCost = 0.0
             var totalIntervalKm = 0.0
+            var measuredKg = 0.0
+            var measuredKm = 0.0
             val reportLines = mutableListOf<String>()
             for (i in 0 until arr.length()) {
                 val o = arr.getJSONObject(i)
@@ -518,18 +520,25 @@ class MainActivity : AppCompatActivity() {
                 totalKg += kg
                 totalCost += cost
                 if (i > 0) totalIntervalKm += km
-                val intervalText = if (i == 0) "पहिली Filling — आधीची नोंद उपलब्ध नाही"
-                    else "मागील Filling ते ही Filling: ${String.format(Locale.getDefault(), "%.2f", km)} KM"
-                val avgText = if (avg > 0) "मायलेज: ${String.format(Locale.getDefault(), "%.2f", avg)} KM/KG"
-                    else "मायलेज: दोन सलग Full Tank नोंदी आवश्यक"
+                if (avg > 0 && kg > 0) { measuredKg += kg; measuredKm += km }
+                val intervalText = if (i == 0) "अंतर: पहिली Filling — मागील Filling नाही"
+                    else "अंतर: मागील Filling पासून ${String.format(Locale.getDefault(), "%.2f", km)} KM"
+                val avgText = if (avg > 0) "या टप्प्याचे मायलेज: ${String.format(Locale.getDefault(), "%.2f", avg)} KM/KG"
+                    else "या टप्प्याचे मायलेज: सलग Full Tank नोंदीनंतर उपलब्ध"
                 reportLines.add(
                     "FILLING ${i + 1}  •  ${o.optString("date")}\n" +
-                    "CNG: ${String.format(Locale.getDefault(), "%.2f", kg)} KG   |   खर्च: ₹${String.format(Locale.getDefault(), "%.0f", cost)}\n" +
+                    "भरलेले CNG: ${String.format(Locale.getDefault(), "%.2f", kg)} KG\n" +
+                    "या Filling चा खर्च: ₹${String.format(Locale.getDefault(), "%.0f", cost)}\n" +
                     "$intervalText\n$avgText"
                 )
             }
-            val summary = "एकूण CNG: ${String.format(Locale.getDefault(), "%.2f", totalKg)} KG   |   एकूण खर्च: ₹${String.format(Locale.getDefault(), "%.0f", totalCost)}\n" +
-                "नोंदवलेल्या Filling मधील एकूण अंतर: ${String.format(Locale.getDefault(), "%.2f", totalIntervalKm)} KM\n\n"
+            val overallAverage = if (measuredKg > 0) measuredKm / measuredKg else 0.0
+            val avgSummary = if (overallAverage > 0)
+                "सरासरी मायलेज: ${String.format(Locale.getDefault(), "%.2f", overallAverage)} KM/KG"
+            else "सरासरी मायलेज: दोन सलग Full Tank नोंदी झाल्यावर दिसेल"
+            val summary = "एकूण अंतर: ${String.format(Locale.getDefault(), "%.2f", totalIntervalKm)} KM\n" +
+                "एकूण CNG: ${String.format(Locale.getDefault(), "%.2f", totalKg)} KG   |   एकूण खर्च: ₹${String.format(Locale.getDefault(), "%.0f", totalCost)}\n" +
+                "$avgSummary\n\nFILLING WISE तपशील (नवीन ते जुनी):\n\n"
             fillReport.text = if (reportLines.isEmpty()) "अजून Filling नोंद नाही." else summary + reportLines.asReversed().joinToString("\n\n────────────────\n\n")
         }
         if (::tripHistory.isInitialized) {
