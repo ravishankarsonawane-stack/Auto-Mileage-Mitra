@@ -172,8 +172,6 @@ class MainActivity : AppCompatActivity() {
                 .remove("tracking_start_ms").remove("last_lat").remove("last_lon").apply()
             refresh()
         }, LinearLayout.LayoutParams(0, (52 * resources.displayMetrics.density).toInt(), 1f).apply { leftMargin = 6 })
-        home.addView(controls)
-
         val gauge = card().apply {
             setPadding(8, 7, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
@@ -238,6 +236,7 @@ class MainActivity : AppCompatActivity() {
         homeFuelRow.addView(homeTile("◉", "मायलेज", homeMileageValue, 0xFFE34BEF.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 4 })
         home.addView(homeFuelRow)
+        home.addView(controls)
 
         home.addView(text("🛺  सुरक्षित प्रवास • जास्त बचत", 15f, 0xFFFFD400.toInt(), true).apply {
             gravity = android.view.Gravity.CENTER
