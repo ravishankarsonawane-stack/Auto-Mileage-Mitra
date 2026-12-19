@@ -64,20 +64,20 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        val navy = 0xFFF4F6FA.toInt()
-        val blue = 0xFFF28C38.toInt()
-        val yellow = 0xFFE7B84B.toInt()
-        val muted = 0xFFCBD5E1.toInt()
+        val navy = 0xFFFFFFFF.toInt()
+        val blue = 0xFFFF8A00.toInt()
+        val yellow = 0xFFFFD400.toInt()
+        val muted = 0xFFFFFFFF.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF0B1220.toInt())
+            setBackgroundColor(0xFF000000.toInt())
             fitsSystemWindows = true
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPadding(14, 5, 14, 5)
-            setBackgroundColor(0xFF0B1220.toInt())
+            setBackgroundColor(0xFF000000.toInt())
         }
         val logo = TextView(this).apply {
             text = "🛺"; textSize = 31f; setPadding(0, 0, 10, 0)
@@ -85,16 +85,16 @@ class MainActivity : AppCompatActivity() {
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
             text = "Auto Mileage Mitra"; textSize = 19f
-            setTextColor(0xFFE7B84B.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(0xFFFFD400.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
-            text = "DRIVE SMART  •  SAVE MORE"; textSize = 10f
-            setTextColor(0xFFE7B84B.toInt())
+            text = "तुमचा प्रवास • तुमचा हिशोब"; textSize = 11f
+            setTextColor(0xFFFFD400.toInt())
         })
         header.addView(logo)
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val live = TextView(this).apply {
-            text = "⚙"; textSize = 26f; setTextColor(0xFFE7B84B.toInt())
+            text = "⚙"; textSize = 26f; setTextColor(0xFFFFD400.toInt())
         }
         header.addView(live)
         root.addView(header)
@@ -119,16 +119,16 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(10, 7, 10, 7)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF151F30.toInt())
+                setColor(0xFF050505.toInt())
                 cornerRadius = 16f * resources.displayMetrics.density
-                setStroke((1f * resources.displayMetrics.density).toInt(), 0xFF46566E.toInt())
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
             elevation = 4f
         }
         fun metric(caption: String, value: TextView): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(8, 5, 6, 5)
-            addView(text(caption, 13f, 0xFFE7B84B.toInt(), true))
+            addView(text(caption, 13f, 0xFFFFD400.toInt(), true))
             addView(value)
         }
         fun row(): LinearLayout = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
@@ -137,7 +137,7 @@ class MainActivity : AppCompatActivity() {
             isAllCaps = false
             textSize = 16f
             // High-contrast app-style buttons: dark text on yellow, white on orange.
-            setTextColor(if (color == yellow) 0xFF101A2B.toInt() else 0xFFFFFFFF.toInt())
+            setTextColor(if (color == yellow) 0xFF171B20.toInt() else 0xFFFFFFFF.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             minHeight = (50 * resources.displayMetrics.density).toInt()
             elevation = 3f
@@ -151,7 +151,7 @@ class MainActivity : AppCompatActivity() {
         val home = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val homeTop = row()
         val welcome = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        welcome.addView(text("आजचा प्रवास", 19f, 0xFFE7B84B.toInt(), true))
+        welcome.addView(text("आजचा प्रवास", 19f, 0xFFFFD400.toInt(), true))
         status = text("● प्रवास बंद आहे", 12f, muted, true)
         welcome.addView(status)
         homeTop.addView(welcome, LinearLayout.LayoutParams(0, -2, 1f))
@@ -174,12 +174,12 @@ class MainActivity : AppCompatActivity() {
         val gauge = card().apply {
             setPadding(8, 7, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF151F30.toInt())
+                setColor(0xFF050505.toInt())
                 cornerRadius = 20f * resources.displayMetrics.density
-                setStroke((1 * resources.displayMetrics.density).toInt(), 0xFF46566E.toInt())
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
         }
-        gauge.addView(text("LIVE SPEEDOMETER", 12f, 0xFFE7B84B.toInt(), true).apply {
+        gauge.addView(text("LIVE SPEEDOMETER", 13f, 0xFFFFA45C.toInt(), true).apply {
             gravity = android.view.Gravity.CENTER
         })
         speedometer = SpeedometerView(this)
@@ -189,20 +189,20 @@ class MainActivity : AppCompatActivity() {
         val stats = card().apply {
             setPadding(10, 8, 10, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF151F30.toInt())
+                setColor(0xFF050505.toInt())
                 cornerRadius = 18f * resources.displayMetrics.density
-                setStroke((1 * resources.displayMetrics.density).toInt(), 0xFF46566E.toInt())
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
         }
         val firstMetrics = row()
         distance = text("0.0 KM", 31f, 0xFFFFFFFF.toInt(), true)
-        dailyDistance = text("0.0 KM", 29f, 0xFFF4CD72.toInt(), true)
+        dailyDistance = text("0.0 KM", 29f, 0xFFFFC400.toInt(), true)
         firstMetrics.addView(metric("या ट्रिपचे अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
         firstMetrics.addView(metric("आजचे एकूण KM", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(firstMetrics)
         val secondMetrics = row()
         average = text("0 KM/H", 21f, 0xFFFFFFFF.toInt(), true)
-        topSpeed = text("0 KM/H", 21f, 0xFFF2A45A.toInt(), true)
+        topSpeed = text("0 KM/H", 21f, 0xFFFFA45C.toInt(), true)
         secondMetrics.addView(metric("सरासरी वेग", average), LinearLayout.LayoutParams(0, -2, 1f))
         secondMetrics.addView(metric("कमाल वेग", topSpeed), LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(secondMetrics)
@@ -221,9 +221,9 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(5, 5, 5, 5)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF111B2B.toInt())
+                setColor(0xFF090909.toInt())
                 cornerRadius = 18f * resources.displayMetrics.density
-                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFF28C38.toInt())
+                setStroke((2 * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
             }
             elevation = 5f
         }
@@ -235,9 +235,9 @@ class MainActivity : AppCompatActivity() {
                 orientation = LinearLayout.VERTICAL
                 setPadding(10, 12, 6, 12)
                 background = android.graphics.drawable.GradientDrawable().apply {
-                    setColor(0xFF111B2B.toInt())
+                    setColor(0xFF090909.toInt())
                     cornerRadius = 10f * resources.displayMetrics.density
-                    setStroke((1 * resources.displayMetrics.density).toInt(), 0xFFF4CD72.toInt())
+                    setStroke((1 * resources.displayMetrics.density).toInt(), 0xFFFFC400.toInt())
                 }
                 addView(text(title, 14f, 0xFFFFFFFF.toInt(), true))
                 addView(value)
@@ -264,7 +264,7 @@ class MainActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPadding(12, 10, 12, 10)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF111B2B.toInt())
+                setColor(0xFF090909.toInt())
                 cornerRadius = 12f * resources.displayMetrics.density
                 setStroke((2 * resources.displayMetrics.density).toInt(), yellow)
             }
@@ -362,7 +362,7 @@ class MainActivity : AppCompatActivity() {
 
         val cngScroll = ScrollView(this).apply {
             isFillViewport = true
-            setBackgroundColor(0xFF0B1220.toInt())
+            setBackgroundColor(0xFF000000.toInt())
             addView(cngPage)
         }
         val pages = listOf(home, cngScroll, reportPage, mapPage, morePage)
@@ -370,7 +370,7 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(3, 2, 3, 2)
             minimumHeight = (48 * resources.displayMetrics.density).toInt()
-            setBackgroundColor(0xFF101A2B.toInt())
+            setBackgroundColor(0xFF171B20.toInt())
             elevation = 8f
         }
         val names = listOf("⌂\nमुख्य", "⛽\nCNG", "▥\nरिपोर्ट", "●\nGPS", "⚙\nअधिक")
@@ -382,7 +382,7 @@ class MainActivity : AppCompatActivity() {
             for (i in 0 until nav.childCount) {
                 (nav.getChildAt(i) as TextView).apply {
                     setTextColor(if (i == selected) blue else muted)
-                    setBackgroundColor(if (i == selected) 0xFF3B3220.toInt() else 0xFF0B1220.toInt())
+                    setBackgroundColor(if (i == selected) 0xFF332900.toInt() else 0xFF000000.toInt())
                 }
             }
             refresh()
@@ -592,15 +592,15 @@ private class SpeedometerView(context: android.content.Context) : View(context) 
     var speed: Float = 0f
         set(value) { field = value.coerceIn(0f, 160f); invalidate() }
     private val arc = android.graphics.Paint(3).apply { style = android.graphics.Paint.Style.STROKE; strokeWidth = 14f; strokeCap = android.graphics.Paint.Cap.ROUND }
-    private val tick = android.graphics.Paint(3).apply { color = 0xFFE7B84B.toInt(); strokeWidth = 2f }
+    private val tick = android.graphics.Paint(3).apply { color = 0xFFFFD400.toInt(); strokeWidth = 2f }
     private val txt = android.graphics.Paint(3).apply { color = 0xFFF5F5F5.toInt(); textAlign = android.graphics.Paint.Align.CENTER; textSize = 14f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
-    private val needle = android.graphics.Paint(3).apply { color = 0xFFF28C38.toInt(); strokeWidth = 5f; strokeCap = android.graphics.Paint.Cap.ROUND }
+    private val needle = android.graphics.Paint(3).apply { color = 0xFFFF8A00.toInt(); strokeWidth = 5f; strokeCap = android.graphics.Paint.Cap.ROUND }
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f; val cy = height * .57f; val radius = minOf(width * .39f, height * .43f)
         val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
         arc.color = 0xFF3B4148.toInt(); canvas.drawArc(oval, 135f, 270f, false, arc)
-        arc.color = 0xFFF28C38.toInt(); canvas.drawArc(oval, 135f, 270f * speed / 160f, false, arc)
+        arc.color = 0xFFFF8A00.toInt(); canvas.drawArc(oval, 135f, 270f * speed / 160f, false, arc)
         for (i in 0..16) {
             val a = Math.toRadians(135.0 + i * 270.0 / 16)
             val inner = radius - 14f; val outer = radius + 2f
@@ -614,7 +614,7 @@ private class SpeedometerView(context: android.content.Context) : View(context) 
         canvas.drawCircle(cx, cy, 8f, needle)
         txt.color = 0xFFFFFFFF.toInt(); txt.textSize = 54f
         canvas.drawText(String.format(Locale.getDefault(), "%.0f", speed), cx, cy+58f, txt)
-        txt.color = 0xFFF28C38.toInt(); txt.textSize = 14f
+        txt.color = 0xFFFF8A00.toInt(); txt.textSize = 14f
         canvas.drawText("KM/H", cx, cy+82f, txt)
     }
 }
