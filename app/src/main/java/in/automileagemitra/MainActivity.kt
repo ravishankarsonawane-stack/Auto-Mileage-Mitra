@@ -34,6 +34,9 @@ class MainActivity : AppCompatActivity() {
     private lateinit var speedometer: SpeedometerView
     private lateinit var average: TextView
     private lateinit var topSpeed: TextView
+    private lateinit var homeCngValue: TextView
+    private lateinit var homeCostValue: TextView
+    private lateinit var homeMileageValue: TextView
     private lateinit var tripHistory: TextView
     private lateinit var fillReport: TextView
     private val requestCode = 71
@@ -208,7 +211,39 @@ class MainActivity : AppCompatActivity() {
         stats.addView(secondMetrics)
         home.addView(stats, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 8 })
 
-        
+        // Three prominent dashboard tiles matching the approved reference screen.
+        val homeFuelRow = row().apply { setPadding(0, 0, 0, 8) }
+        fun homeTile(symbol: String, caption: String, value: TextView, tint: Int): LinearLayout {
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = android.view.Gravity.CENTER
+                setPadding(5, 9, 5, 9)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF080808.toInt())
+                    cornerRadius = 16f * resources.displayMetrics.density
+                    setStroke((2f * resources.displayMetrics.density).toInt(), tint)
+                }
+                addView(text(symbol, 25f, tint, true).apply { gravity = android.view.Gravity.CENTER })
+                addView(text(caption, 12f, 0xFFFFFFFF.toInt(), true).apply { gravity = android.view.Gravity.CENTER })
+                addView(value.apply { gravity = android.view.Gravity.CENTER })
+            }
+        }
+        homeCngValue = text("-- KG", 20f, 0xFF39E600.toInt(), true)
+        homeCostValue = text("₹ --", 20f, 0xFFFF8A00.toInt(), true)
+        homeMileageValue = text("--", 20f, 0xFFE34BEF.toInt(), true)
+        homeFuelRow.addView(homeTile("⛽", "CNG", homeCngValue, 0xFF39E600.toInt()),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 4 })
+        homeFuelRow.addView(homeTile("₹", "खर्च", homeCostValue, 0xFFFF8A00.toInt()),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 2; rightMargin = 2 })
+        homeFuelRow.addView(homeTile("◉", "मायलेज", homeMileageValue, 0xFFE34BEF.toInt()),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 4 })
+        home.addView(homeFuelRow)
+
+        home.addView(text("🛺  सुरक्षित प्रवास • जास्त बचत", 15f, 0xFFFFD400.toInt(), true).apply {
+            gravity = android.view.Gravity.CENTER
+            setPadding(4, 7, 4, 7)
+        })
+
         val cngPage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         val cngScrollContent = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -327,14 +362,35 @@ class MainActivity : AppCompatActivity() {
         reportPage.addView(text("प्रत्येक Filling मधील अंतर आणि प्रत्यक्ष मायलेज", 13f, muted, true))
         val reportScroll = ScrollView(this).apply { isFillViewport = true }
         val reportContent = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        val reportCard = card()
-        reportCard.addView(text("CNG FILLING REPORT", 17f, yellow, true))
-        fillReport = text("अजून Filling नोंद नाही.", 14f, 0xFFFFFFFF.toInt(), true)
+        val reportCard = card().apply {
+            setPadding(12, 12, 12, 12)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF080808.toInt())
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((2f * resources.displayMetrics.density).toInt(), yellow)
+            }
+        }
+        reportCard.addView(text("⛽  FILLING ते FILLING हिशोब", 18f, yellow, true))
+        reportCard.addView(text("प्रत्येक दोन सलग फीलिंगमधील अंतर आणि त्या टप्प्याचे मायलेज", 12f, 0xFFFFFFFF.toInt(), true))
+        fillReport = text("अजून Filling नोंद नाही.", 15f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(4, 10, 4, 8)
+            setLineSpacing(5f, 1.05f)
+        }
         reportCard.addView(fillReport)
         reportContent.addView(reportCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
-        val tripCard = card()
-        tripCard.addView(text("TRIP HISTORY", 17f, yellow, true))
-        tripHistory = text("अजून ट्रिप नोंद नाही.", 14f, 0xFFFFFFFF.toInt(), true)
+        val tripCard = card().apply {
+            setPadding(12, 12, 12, 12)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF080808.toInt())
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFF8A00.toInt())
+            }
+        }
+        tripCard.addView(text("🚕  TRIP HISTORY", 18f, yellow, true))
+        tripHistory = text("अजून ट्रिप नोंद नाही.", 14f, 0xFFFFFFFF.toInt(), true).apply {
+            setPadding(4, 8, 4, 8)
+            setLineSpacing(4f, 1.05f)
+        }
         tripCard.addView(tripHistory)
         reportContent.addView(tripCard)
         reportScroll.addView(reportContent)
@@ -462,6 +518,14 @@ class MainActivity : AppCompatActivity() {
         status.text = if (prefs.getBoolean("tracking", false)) "प्रवास सुरू आहे" else "प्रवास बंद आहे"
         gps.text = "GPS सेवा: ${if (prefs.getBoolean("tracking", false)) "चालू" else "बंद"}"
         val arr = JSONArray(prefs.getString("fills", "[]"))
+        if (::homeCngValue.isInitialized) {
+            val lastDashFill = if (arr.length() > 0) arr.getJSONObject(arr.length() - 1) else null
+            homeCngValue.text = if (lastDashFill != null) String.format(Locale.getDefault(), "%.2f KG", lastDashFill.optDouble("kg")) else "-- KG"
+            homeCostValue.text = if (lastDashFill != null && lastDashFill.optDouble("rupees") > 0)
+                String.format(Locale.getDefault(), "₹ %.0f", lastDashFill.optDouble("rupees")) else "₹ --"
+            val dashAvg = if (lastDashFill != null) lastDashFill.optDouble("average", 0.0) else 0.0
+            homeMileageValue.text = if (dashAvg > 0) String.format(Locale.getDefault(), "%.1f", dashAvg) else "--"
+        }
         val currentOdometer = prefs.getFloat("distance_km", 0f).toDouble()
         val lastFill = if (arr.length() > 0) arr.getJSONObject(arr.length() - 1) else null
         val kmAfterLastFill = if (lastFill != null)
