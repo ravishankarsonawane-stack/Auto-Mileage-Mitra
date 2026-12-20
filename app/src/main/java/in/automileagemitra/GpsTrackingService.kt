@@ -41,41 +41,60 @@ class GpsTrackingService : Service() {
     }
 
     private fun addLocation(location: Location) {
-        if (!location.hasAccuracy() || location.accuracy > 25f) return
-        val speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
+        // Reject weak fixes before they can affect the odometer.
+        if (!location.hasAccuracy() || location.accuracy > 20f) return
+
+        val speedMps = if (location.hasSpeed()) location.speed else 0f
+        if (location.hasSpeed() && speedMps > 22f) return
+        val speedKmh = speedMps * 3.6f
         val oldTop = prefs.getFloat("top_speed_kmh", 0f)
         prefs.edit().putFloat("current_speed_kmh", speedKmh)
             .putFloat("top_speed_kmh", maxOf(oldTop, speedKmh)).apply()
+
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        val previousDay = prefs.getString("daily_date", "")
-        if (previousDay != today) {
-            // Reset the daily total and never bridge GPS points across midnight.
+        if (prefs.getString("daily_date", "") != today) {
+            // Start a new day without connecting yesterday's last GPS point.
             prefs.edit().putString("daily_date", today).putFloat("daily_distance_km", 0f)
-                .remove("last_lat").remove("last_lon").remove("last_location_time_ms").apply()
+                .remove("last_lat").remove("last_lon")
+                .remove("last_location_elapsed_ns").remove("last_location_accuracy").apply()
         }
+
         val lastLat = prefs.getFloat("last_lat", Float.NaN)
         val lastLon = prefs.getFloat("last_lon", Float.NaN)
-        val nowMs = System.currentTimeMillis()
-        val lastTimeMs = prefs.getLong("last_location_time_ms", 0L)
-        if (!lastLat.isNaN() && !lastLon.isNaN() && lastTimeMs > 0L) {
-            val previous = Location("previous").apply { latitude = lastLat.toDouble(); longitude = lastLon.toDouble() }
-            val delta = previous.distanceTo(location)
-            val elapsedSeconds = ((nowMs - lastTimeMs).coerceAtLeast(1000L) / 1000f)
-            val maxDelta = minOf(150f, maxOf(35f, elapsedSeconds * 30f))
-            val reportedSpeedOk = !location.hasSpeed() || location.speed <= 30f
-            if (delta in 4f..maxDelta && reportedSpeedOk) {
-                val incrementKm = delta / 1000f
-                val total = prefs.getFloat("distance_km", 0f) + incrementKm
-                val daily = prefs.getFloat("daily_distance_km", 0f) + incrementKm
-                val trip = prefs.getFloat("trip_distance_km", 0f) + incrementKm
-                prefs.edit().putFloat("distance_km", total)
-                    .putFloat("daily_distance_km", daily)
-                    .putFloat("trip_distance_km", trip).apply()
+        val elapsedNs = location.elapsedRealtimeNanos
+        val lastElapsedNs = prefs.getLong("last_location_elapsed_ns", 0L)
+        val previousAccuracy = prefs.getFloat("last_location_accuracy", 20f)
+
+        if (!lastLat.isNaN() && !lastLon.isNaN() && lastElapsedNs > 0L && elapsedNs > lastElapsedNs) {
+            val previous = Location("previous").apply {
+                latitude = lastLat.toDouble()
+                longitude = lastLon.toDouble()
             }
+            val delta = previous.distanceTo(location)
+            val elapsedSeconds = ((elapsedNs - lastElapsedNs) / 1_000_000_000f).coerceIn(1f, 15f)
+            // Use the phone's reported GPS speed and both fix accuracies to set a
+            // realistic maximum movement. A single GPS jump must never add kilometres.
+            val accuracyAllowance = maxOf(6f, (previousAccuracy + location.accuracy) * 0.5f)
+            val expectedSpeed = if (location.hasSpeed()) speedMps else 8f
+            val maxPlausibleDelta = minOf(70f, maxOf(12f, expectedSpeed * elapsedSeconds * 1.5f + accuracyAllowance))
+            val minUsefulDelta = maxOf(3f, location.accuracy * 0.20f)
+
+            if (delta >= minUsefulDelta && delta <= maxPlausibleDelta) {
+                val incrementKm = delta / 1000f
+                prefs.edit()
+                    .putFloat("distance_km", prefs.getFloat("distance_km", 0f) + incrementKm)
+                    .putFloat("daily_distance_km", prefs.getFloat("daily_distance_km", 0f) + incrementKm)
+                    .putFloat("trip_distance_km", prefs.getFloat("trip_distance_km", 0f) + incrementKm)
+                    .apply()
+            }
+            // Always move the baseline forward, even after rejecting a jump,
+            // so one bad GPS fix cannot poison every following measurement.
         }
+
         prefs.edit().putFloat("last_lat", location.latitude.toFloat())
             .putFloat("last_lon", location.longitude.toFloat())
-            .putLong("last_location_time_ms", nowMs).apply()
+            .putLong("last_location_elapsed_ns", elapsedNs)
+            .putFloat("last_location_accuracy", location.accuracy).apply()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
@@ -83,7 +102,7 @@ class GpsTrackingService : Service() {
         prefs.edit().putFloat("current_speed_kmh", 0f).apply()
         if (::client.isInitialized && ::callback.isInitialized) client.removeLocationUpdates(callback)
         // Avoid counting the overnight gap as vehicle travel when tracking starts next day.
-        prefs.edit().remove("last_lat").remove("last_lon").remove("last_location_time_ms").apply()
+        prefs.edit().remove("last_lat").remove("last_lon").remove("last_location_elapsed_ns").remove("last_location_accuracy").apply()
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
