@@ -50,6 +50,27 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // One-time clean start for the corrected GPS odometer. Old mileage
+        // totals/history are intentionally cleared so the new measurement starts at zero.
+        if (prefs.getInt("gps_engine_version", 0) < 2) {
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            prefs.edit()
+                .putInt("gps_engine_version", 2)
+                .putString("daily_date", today)
+                .putFloat("distance_km", 0f)
+                .putFloat("daily_distance_km", 0f)
+                .putFloat("trip_distance_km", 0f)
+                .putFloat("current_speed_kmh", 0f)
+                .putFloat("top_speed_kmh", 0f)
+                .putString("fills", "[]")
+                .putString("trips", "[]")
+                .remove("last_lat").remove("last_lon")
+                .remove("last_location_time_ms")
+                .remove("last_location_elapsed_ns")
+                .remove("last_location_accuracy")
+                .putBoolean("tracking", false)
+                .apply()
+        }
         render()
         refresh()
     }
