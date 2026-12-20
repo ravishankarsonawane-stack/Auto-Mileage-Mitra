@@ -472,14 +472,14 @@ class MainActivity : AppCompatActivity() {
             // Start while app is visible; Android may require granting "Allow all the time" in app settings.
             toast("पार्श्वभूमी GPS साठी App permissions मध्ये Location → Allow all the time निवडा.")
         }
+        // Every deliberate START begins a fresh trip and clears the previous GPS baseline.
+        val startNow = System.currentTimeMillis()
+        prefs.edit().putFloat("trip_distance_km", 0f)
+            .putLong("trip_start_ms", startNow)
+            .putLong("tracking_start_ms", startNow)
+            .remove("last_lat").remove("last_lon").remove("last_location_time_ms")
+            .putBoolean("tracking", true).apply()
         ContextCompat.startForegroundService(this, Intent(this, GpsTrackingService::class.java))
-        if (!prefs.getBoolean("tracking", false)) {
-            prefs.edit().putFloat("trip_distance_km", 0f)
-                .putLong("trip_start_ms", System.currentTimeMillis())
-                .putLong("tracking_start_ms", System.currentTimeMillis())
-                .remove("last_lat").remove("last_lon").apply()
-        }
-        prefs.edit().putBoolean("tracking", true).apply()
         refresh()
     }
 
