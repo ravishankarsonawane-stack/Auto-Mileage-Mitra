@@ -41,22 +41,29 @@ class GpsTrackingService : Service() {
     }
 
     private fun addLocation(location: Location) {
-        if (!location.hasAccuracy() || location.accuracy > 35f) return
+        if (!location.hasAccuracy() || location.accuracy > 25f) return
         val speedKmh = if (location.hasSpeed()) location.speed * 3.6f else 0f
         val oldTop = prefs.getFloat("top_speed_kmh", 0f)
         prefs.edit().putFloat("current_speed_kmh", speedKmh)
             .putFloat("top_speed_kmh", maxOf(oldTop, speedKmh)).apply()
         val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
-        if (prefs.getString("daily_date", "") != today) {
-            prefs.edit().putString("daily_date", today).putFloat("daily_distance_km", 0f).apply()
+        val previousDay = prefs.getString("daily_date", "")
+        if (previousDay != today) {
+            // Reset the daily total and never bridge GPS points across midnight.
+            prefs.edit().putString("daily_date", today).putFloat("daily_distance_km", 0f)
+                .remove("last_lat").remove("last_lon").remove("last_location_time_ms").apply()
         }
         val lastLat = prefs.getFloat("last_lat", Float.NaN)
         val lastLon = prefs.getFloat("last_lon", Float.NaN)
-        if (!lastLat.isNaN() && !lastLon.isNaN()) {
+        val nowMs = System.currentTimeMillis()
+        val lastTimeMs = prefs.getLong("last_location_time_ms", 0L)
+        if (!lastLat.isNaN() && !lastLon.isNaN() && lastTimeMs > 0L) {
             val previous = Location("previous").apply { latitude = lastLat.toDouble(); longitude = lastLon.toDouble() }
             val delta = previous.distanceTo(location)
-            // Reject GPS jumps and stationary drift; accumulate only plausible movement.
-            if (delta in 5f..250f && location.speed < 45f) {
+            val elapsedSeconds = ((nowMs - lastTimeMs).coerceAtLeast(1000L) / 1000f)
+            val maxDelta = minOf(150f, maxOf(35f, elapsedSeconds * 30f))
+            val reportedSpeedOk = !location.hasSpeed() || location.speed <= 30f
+            if (delta in 4f..maxDelta && reportedSpeedOk) {
                 val incrementKm = delta / 1000f
                 val total = prefs.getFloat("distance_km", 0f) + incrementKm
                 val daily = prefs.getFloat("daily_distance_km", 0f) + incrementKm
@@ -67,7 +74,8 @@ class GpsTrackingService : Service() {
             }
         }
         prefs.edit().putFloat("last_lat", location.latitude.toFloat())
-            .putFloat("last_lon", location.longitude.toFloat()).apply()
+            .putFloat("last_lon", location.longitude.toFloat())
+            .putLong("last_location_time_ms", nowMs).apply()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int) = START_STICKY
@@ -75,7 +83,7 @@ class GpsTrackingService : Service() {
         prefs.edit().putFloat("current_speed_kmh", 0f).apply()
         if (::client.isInitialized && ::callback.isInitialized) client.removeLocationUpdates(callback)
         // Avoid counting the overnight gap as vehicle travel when tracking starts next day.
-        prefs.edit().remove("last_lat").remove("last_lon").apply()
+        prefs.edit().remove("last_lat").remove("last_lon").remove("last_location_time_ms").apply()
         super.onDestroy()
     }
     override fun onBind(intent: Intent?): IBinder? = null
