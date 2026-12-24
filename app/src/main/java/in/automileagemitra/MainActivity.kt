@@ -95,7 +95,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
             setPadding(16, 10, 16, 10)
-            setBackgroundColor(0xFF111820.toInt())
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF343B46.toInt(), 0xFF10141B.toInt(), 0xFF05070A.toInt())
+            ).apply {
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
+            }
+            elevation = 12f
         }
         val logo = TextView(this).apply {
             text = "🛺"; textSize = 31f; setPadding(0, 0, 10, 0)
@@ -140,11 +147,12 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(10, 7, 10, 7)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF151D26.toInt())
-                cornerRadius = 16f * resources.displayMetrics.density
-                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF394653.toInt())
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+                colors = intArrayOf(0xFF343B46.toInt(), 0xFF171D25.toInt(), 0xFF080B10.toInt())
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFC928.toInt())
             }
-            elevation = 4f
+            elevation = 12f
         }
         fun metric(caption: String, value: TextView): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -158,13 +166,23 @@ class MainActivity : AppCompatActivity() {
             isAllCaps = false
             textSize = 16f
             // High-contrast app-style buttons: dark text on yellow, white on orange.
-            setTextColor(if (color == yellow) 0xFF171B20.toInt() else 0xFFFFFFFF.toInt())
+            val isStart = caption.contains("प्रवास सुरू")
+            val isStop = caption.contains("थांबवा")
+            setTextColor(if (isStart || isStop || color == yellow) 0xFF101318.toInt() else 0xFFFFFFFF.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            minHeight = (50 * resources.displayMetrics.density).toInt()
-            elevation = 3f
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(color)
-                cornerRadius = 12f * resources.displayMetrics.density
+            minHeight = (54 * resources.displayMetrics.density).toInt()
+            elevation = 12f
+            translationZ = 3f
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                when {
+                    isStart -> intArrayOf(0xFF9CFF57.toInt(), 0xFF27C840.toInt(), 0xFF08752A.toInt())
+                    isStop -> intArrayOf(0xFFFF8A80.toInt(), 0xFFF44336.toInt(), 0xFF9D1717.toInt())
+                    else -> intArrayOf(0xFFFFF176.toInt(), 0xFFFFC400.toInt(), 0xFFFF8F00.toInt())
+                }
+            ).apply {
+                cornerRadius = 16f * resources.displayMetrics.density
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFE58A.toInt())
             }
             setOnClickListener { action() }
         }
@@ -193,10 +211,13 @@ class MainActivity : AppCompatActivity() {
         val gauge = card().apply {
             setPadding(8, 7, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFD400.toInt())
-                cornerRadius = 20f * resources.displayMetrics.density
-                setStroke((1 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+                colors = intArrayOf(0xFF343B46.toInt(), 0xFF10141A.toInt(), 0xFF030405.toInt())
+                cornerRadius = 22f * resources.displayMetrics.density
+                setStroke((3 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
+            elevation = 16f
+            translationZ = 4f
         }
         gauge.addView(text("LIVE SPEED  •  KM/H", 13f, 0xFF111820.toInt(), true).apply {
             gravity = android.view.Gravity.CENTER
@@ -444,8 +465,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(5, 5, 5, 5)
             minimumHeight = (62 * resources.displayMetrics.density).toInt()
-            setBackgroundColor(0xFF171B20.toInt())
-            elevation = 8f
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF343B46.toInt(), 0xFF11151B.toInt(), 0xFF050608.toInt())
+            ).apply {
+                cornerRadius = 16f * resources.displayMetrics.density
+                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFB98D00.toInt())
+            }
+            elevation = 14f
         }
         val names = listOf("⌂\nमुख्य", "⛽\nCNG", "▥\nरिपोर्ट", "●\nGPS", "⚙\nअधिक")
         var selected = 0
