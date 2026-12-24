@@ -82,43 +82,46 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        val navy = 0xFFFFFFFF.toInt()
-        val blue = 0xFFFF8A00.toInt()
+        val navy = 0xFFFFD400.toInt()
+        val blue = 0xFFFFC400.toInt()
         val yellow = 0xFFFFD400.toInt()
-        val muted = 0xFFB8C3C8.toInt()
+        val muted = 0xFF9AA4AE.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF000000.toInt())
+            setBackgroundColor(0xFF080B10.toInt())
             fitsSystemWindows = true
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(14, 5, 14, 5)
-            setBackgroundColor(0xFF000000.toInt())
+            setPadding(16, 10, 16, 10)
+            setBackgroundColor(0xFF111820.toInt())
         }
         val logo = TextView(this).apply {
             text = "🛺"; textSize = 31f; setPadding(0, 0, 10, 0)
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
-            text = "Auto Mileage Mitra"; textSize = 20f
+            text = "AUTO MILEAGE MITRA"; textSize = 18f
             setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
-            text = "तुमचा प्रवास • तुमचा हिशोब"; textSize = 11f
+            text = "SMART CNG • GPS TRACKER"; textSize = 10f
             setTextColor(0xFFFFD400.toInt())
         })
         header.addView(logo)
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val live = TextView(this).apply {
-            text = "⚙"; textSize = 26f; setTextColor(0xFFFFD400.toInt())
+            text = "● LIVE"; textSize = 12f; setTextColor(0xFFFFD400.toInt())
+            setPadding(10, 7, 10, 7)
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF273000.toInt()); cornerRadius = 18f }
         }
         header.addView(live)
         root.addView(header)
 
         val pageHost = FrameLayout(this).apply {
-            setPadding(10, 7, 10, 5)
+            setPadding(12, 10, 12, 8)
+            setBackgroundColor(0xFF080B10.toInt())
         }
         root.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -137,9 +140,9 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(10, 7, 10, 7)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF101214.toInt())
+                setColor(0xFF151D26.toInt())
                 cornerRadius = 16f * resources.displayMetrics.density
-                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF263238.toInt())
+                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF394653.toInt())
             }
             elevation = 4f
         }
@@ -190,16 +193,16 @@ class MainActivity : AppCompatActivity() {
         val gauge = card().apply {
             setPadding(8, 7, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF080A0B.toInt())
+                setColor(0xFFFFD400.toInt())
                 cornerRadius = 20f * resources.displayMetrics.density
-                setStroke((1 * resources.displayMetrics.density).toInt(), 0xFF263238.toInt())
+                setStroke((1 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
         }
-        gauge.addView(text("LIVE SPEEDOMETER", 13f, 0xFF00E5D4.toInt(), true).apply {
+        gauge.addView(text("LIVE SPEED  •  KM/H", 13f, 0xFF111820.toInt(), true).apply {
             gravity = android.view.Gravity.CENTER
         })
         speedometer = SpeedometerView(this)
-        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (235 * resources.displayMetrics.density).toInt()))
+        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (190 * resources.displayMetrics.density).toInt()))
         home.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
 
         val stats = card().apply {
@@ -211,7 +214,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val firstMetrics = row()
-        distance = text("0.0 KM", 31f, 0xFF00E5D4.toInt(), true)
+        distance = text("0.0 KM", 31f, 0xFFFFD400.toInt(), true)
         dailyDistance = text("0.0 KM", 29f, 0xFF00E5D4.toInt(), true)
         firstMetrics.addView(metric("या ट्रिपचे अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
         firstMetrics.addView(metric("आजचे एकूण KM", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
@@ -242,13 +245,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
         homeCngValue = text("-- KG", 20f, 0xFF00E5D4.toInt(), true)
-        homeCostValue = text("₹ --", 20f, 0xFFFF8A00.toInt(), true)
+        homeCostValue = text("₹ --", 20f, 0xFFFFC400.toInt(), true)
         homeMileageValue = text("--", 20f, 0xFF00E5D4.toInt(), true)
-        homeFuelRow.addView(homeTile("⛽", "CNG", homeCngValue, 0xFF39E600.toInt()),
+        homeFuelRow.addView(homeTile("⛽", "CNG", homeCngValue, 0xFFFFD400.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 4 })
         homeFuelRow.addView(homeTile("₹", "खर्च", homeCostValue, 0xFFFF8A00.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 2; rightMargin = 2 })
-        homeFuelRow.addView(homeTile("◉", "मायलेज", homeMileageValue, 0xFFE34BEF.toInt()),
+        homeFuelRow.addView(homeTile("◉", "मायलेज", homeMileageValue, 0xFFFFD400.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 4 })
         home.addView(homeFuelRow)
         home.addView(controls)
@@ -276,8 +279,9 @@ class MainActivity : AppCompatActivity() {
             }
             elevation = 5f
         }
-        val panelTitle = text("⛽  CNG मायलेज माहिती", 19f, 0xFF101010.toInt(), true)
-        panelTitle.setPadding(10, 8, 10, 8)
+        val panelTitle = text("⛽  CNG मायलेज माहिती", 18f, 0xFF101010.toInt(), true)
+        panelTitle.setPadding(12, 10, 12, 10)
+        panelTitle.background = android.graphics.drawable.GradientDrawable().apply { setColor(yellow); cornerRadius = 12f * resources.displayMetrics.density }
         mileagePanel.addView(panelTitle)
         fun metricTile(title: String, value: TextView): LinearLayout {
             return LinearLayout(this).apply {
@@ -438,8 +442,8 @@ class MainActivity : AppCompatActivity() {
         val pages = listOf(home, cngScroll, reportPage, mapPage, morePage)
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(3, 2, 3, 2)
-            minimumHeight = (48 * resources.displayMetrics.density).toInt()
+            setPadding(5, 5, 5, 5)
+            minimumHeight = (62 * resources.displayMetrics.density).toInt()
             setBackgroundColor(0xFF171B20.toInt())
             elevation = 8f
         }
@@ -452,7 +456,7 @@ class MainActivity : AppCompatActivity() {
             for (i in 0 until nav.childCount) {
                 (nav.getChildAt(i) as TextView).apply {
                     setTextColor(if (i == selected) blue else muted)
-                    setBackgroundColor(if (i == selected) 0xFF332900.toInt() else 0xFF000000.toInt())
+                    setBackgroundColor(if (i == selected) 0xFF3A3100.toInt() else 0xFF000000.toInt())
                 }
             }
             refresh()
@@ -460,10 +464,10 @@ class MainActivity : AppCompatActivity() {
         names.forEachIndexed { index, name ->
             val item = TextView(this).apply {
                 text = name
-                textSize = 12f
+                textSize = 11f
                 gravity = android.view.Gravity.CENTER
                 setPadding(1, 5, 1, 5)
-                minHeight = (44 * resources.displayMetrics.density).toInt()
+                minHeight = (56 * resources.displayMetrics.density).toInt()
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setOnClickListener { showPage(index) }
             }
