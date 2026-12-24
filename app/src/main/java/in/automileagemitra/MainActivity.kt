@@ -219,7 +219,7 @@ class MainActivity : AppCompatActivity() {
             elevation = 16f
             translationZ = 4f
         }
-        gauge.addView(text("LIVE SPEED  •  KM/H", 13f, 0xFF111820.toInt(), true).apply {
+        gauge.addView(text("LIVE SPEED  •  KM/H", 13f, 0xFFFFFFFF.toInt(), true).apply {
             gravity = android.view.Gravity.CENTER
         })
         speedometer = SpeedometerView(this)
@@ -804,15 +804,15 @@ private class SpeedometerView(context: android.content.Context) : View(context) 
     var speed: Float = 0f
         set(value) { field = value.coerceIn(0f, 160f); invalidate() }
     private val arc = android.graphics.Paint(3).apply { color = 0xFF263238.toInt(); style = android.graphics.Paint.Style.STROKE; strokeWidth = 14f; strokeCap = android.graphics.Paint.Cap.ROUND }
-    private val tick = android.graphics.Paint(3).apply { color = 0xFF00E5D4.toInt(); strokeWidth = 2f }
+    private val tick = android.graphics.Paint(3).apply { color = 0xFFFFD400.toInt(); strokeWidth = 2.5f }
     private val txt = android.graphics.Paint(3).apply { color = 0xFFF5F5F5.toInt(); textAlign = android.graphics.Paint.Align.CENTER; textSize = 14f; typeface = android.graphics.Typeface.DEFAULT_BOLD }
-    private val needle = android.graphics.Paint(3).apply { color = 0xFF00E5D4.toInt(); strokeWidth = 5f; strokeCap = android.graphics.Paint.Cap.ROUND }
+    private val needle = android.graphics.Paint(3).apply { color = 0xFFFF3B30.toInt(); strokeWidth = 6f; strokeCap = android.graphics.Paint.Cap.ROUND }
     override fun onDraw(canvas: android.graphics.Canvas) {
         super.onDraw(canvas)
         val cx = width / 2f; val cy = height * .57f; val radius = minOf(width * .39f, height * .43f)
         val oval = android.graphics.RectF(cx-radius, cy-radius, cx+radius, cy+radius)
         arc.color = 0xFF3B4148.toInt(); canvas.drawArc(oval, 135f, 270f, false, arc)
-        arc.color = 0xFF00E5D4.toInt(); canvas.drawArc(oval, 135f, 270f * speed / 160f, false, arc)
+        arc.color = 0xFFFFC400.toInt(); canvas.drawArc(oval, 135f, 270f * speed / 160f, false, arc)
         for (i in 0..16) {
             val a = Math.toRadians(135.0 + i * 270.0 / 16)
             val inner = radius - 14f; val outer = radius + 2f
@@ -826,7 +826,7 @@ private class SpeedometerView(context: android.content.Context) : View(context) 
         canvas.drawCircle(cx, cy, 8f, needle)
         txt.color = 0xFFFFFFFF.toInt(); txt.textSize = 54f
         canvas.drawText(String.format(Locale.getDefault(), "%.0f", speed), cx, cy+58f, txt)
-        txt.color = 0xFF00E5D4.toInt(); txt.textSize = 14f
+        txt.color = 0xFFFFD400.toInt(); txt.textSize = 14f
         canvas.drawText("KM/H", cx, cy+82f, txt)
     }
 }
