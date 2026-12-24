@@ -25,7 +25,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var distance: TextView
     private lateinit var dailyDistance: TextView
     private lateinit var gps: TextView
-    private lateinit var history: TextView
+    private lateinit var history: LinearLayout
     private lateinit var fillProgress: TextView
     private lateinit var fillKgValue: TextView
     private lateinit var fillCostValue: TextView
@@ -89,8 +89,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun render() {
         val navy = 0xFFFFFFFF.toInt()
-        val blue = 0xFF00E5D4.toInt()
-        val yellow = 0xFF00E5D4.toInt()
+        val blue = 0xFFFF8A00.toInt()
+        val yellow = 0xFFFFD400.toInt()
         val muted = 0xFFB8C3C8.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -205,7 +205,7 @@ class MainActivity : AppCompatActivity() {
             gravity = android.view.Gravity.CENTER
         })
         speedometer = SpeedometerView(this)
-        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (235 * resources.displayMetrics.density).toInt()))
+        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (175 * resources.displayMetrics.density).toInt()))
         home.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
 
         val stats = card().apply {
@@ -363,7 +363,7 @@ class MainActivity : AppCompatActivity() {
         cngScrollContent.addView(formCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
         val historyCard = card()
         historyCard.addView(text("Filling History", 18f, yellow, true))
-        history = text("अजून Filling नोंद नाही.", 14f, 0xFFFFFFFF.toInt())
+        history = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         historyCard.addView(history)
         historyCard.visibility = View.GONE
         cngScrollContent.addView(historyCard)
@@ -525,6 +525,64 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().putString("fills", arr.toString()).apply()
     }
 
+    private fun editFill(index: Int) {
+        val arr = JSONArray(prefs.getString("fills", "[]"))
+        if (index !in 0 until arr.length()) return
+        val item = arr.getJSONObject(index)
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(20, 8, 20, 4)
+        }
+        fun field(hintText: String, value: String, numeric: Boolean = false): EditText =
+            EditText(this).apply {
+                hint = hintText
+                setSingleLine(true)
+                setText(value)
+                inputType = if (numeric) 8194 else android.text.InputType.TYPE_CLASS_TEXT
+            }
+        val dateField = field("दिनांक व वेळ (dd-MM-yyyy HH:mm)", item.optString("date"))
+        val kgField = field("CNG किलो", item.optDouble("kg").toString(), true)
+        val rupeesField = field("रक्कम रुपये", item.optDouble("rupees").toString(), true)
+        val fullField = CheckBox(this).apply {
+            text = "टाकी पूर्ण भरली (Full Tank)"
+            isChecked = item.optBoolean("full", true)
+        }
+        form.addView(dateField); form.addView(kgField); form.addView(rupeesField); form.addView(fullField)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Filling नोंद Edit करा")
+            .setView(form)
+            .setNegativeButton("रद्द", null)
+            .setPositiveButton("सेव्ह करा") { _, _ ->
+                val kg = kgField.text.toString().toDoubleOrNull()
+                val rupees = rupeesField.text.toString().toDoubleOrNull()
+                if (kg == null || kg <= 0 || rupees == null || rupees < 0 || dateField.text.isNullOrBlank()) {
+                    toast("दिनांक, योग्य किलो आणि रक्कम भरा")
+                    return@setPositiveButton
+                }
+                item.put("date", dateField.text.toString().trim())
+                    .put("kg", kg).put("rupees", rupees).put("full", fullField.isChecked)
+                recalculateFills(arr)
+                prefs.edit().putString("fills", arr.toString()).apply()
+                refresh()
+                toast("Filling नोंद अपडेट झाली")
+            }.show()
+    }
+
+    private fun recalculateFills(arr: JSONArray) {
+        for (i in 0 until arr.length()) {
+            val item = arr.getJSONObject(i)
+            if (i == 0) {
+                item.put("tripKm", 0.0).put("average", 0.0)
+            } else {
+                val previous = arr.getJSONObject(i - 1)
+                val km = (item.optDouble("kmAtFill") - previous.optDouble("kmAtFill")).coerceAtLeast(0.0)
+                val kg = item.optDouble("kg", 0.0)
+                val avg = if (item.optBoolean("full", true) && previous.optBoolean("full", true) && kg > 0) km / kg else 0.0
+                item.put("tripKm", km).put("average", avg)
+            }
+        }
+    }
+
     private fun refresh() {
         ensureTodayBucket()
         val todayKm = prefs.getFloat("daily_distance_km", 0f)
@@ -587,7 +645,54 @@ class MainActivity : AppCompatActivity() {
                 "\n$detail\n$mileage"
             )
         }
-        history.text = if (lines.isEmpty()) "अजून Filling नोंद नाही. पहिली Filling सेव्ह केल्यावर हिशोब सुरू होईल." else lines.joinToString("\n\n────────────\n\n")
+        history.removeAllViews()
+        if (arr.length() == 0) {
+            history.addView(text("अजून Filling नोंद नाही. पहिली Filling सेव्ह केल्यावर हिशोब सुरू होईल.", 14f, 0xFFFFFFFF.toInt()))
+        } else {
+            for (i in arr.length() - 1 downTo 0) {
+                val item = arr.getJSONObject(i)
+                val avg = item.optDouble("average", 0.0)
+                val info = text(
+                    "दिनांक: ${item.optString("date")}\nCNG: ${"%.2f".format(item.optDouble("kg"))} KG  |  खर्च: ₹${"%.0f".format(item.optDouble("rupees"))}\nअंतर: ${"%.2f".format(item.optDouble("tripKm"))} KM  |  मायलेज: ${if (avg > 0) "%.2f".format(avg) + " KM/KG" else "--"}",
+                    14f, 0xFFFFFFFF.toInt(), true
+                )
+                val actions = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                val edit = Button(this).apply {
+                    text = "✎ Edit"; isAllCaps = false
+                    setOnClickListener { editFill(i) }
+                }
+                val delete = Button(this).apply {
+                    text = "Delete"; isAllCaps = false
+                    setOnClickListener {
+                        android.app.AlertDialog.Builder(this@MainActivity)
+                            .setTitle("Filling नोंद डिलीट करायची?")
+                            .setMessage("ही नोंद काढून पुढील Filling चे अंतर व मायलेज पुन्हा मोजले जाईल.")
+                            .setNegativeButton("रद्द", null)
+                            .setPositiveButton("Delete") { _, _ ->
+                                val updated = JSONArray()
+                                for (j in 0 until arr.length()) if (j != i) updated.put(arr.getJSONObject(j))
+                                recalculateFills(updated)
+                                prefs.edit().putString("fills", updated.toString()).apply()
+                                refresh()
+                                toast("Filling नोंद डिलीट झाली")
+                            }.show()
+                    }
+                }
+                actions.addView(edit, LinearLayout.LayoutParams(0, -2, 1f))
+                actions.addView(delete, LinearLayout.LayoutParams(0, -2, 1f))
+                val entry = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(4, 8, 4, 8)
+                    addView(info)
+                    addView(actions)
+                }
+                history.addView(entry)
+                if (i > 0) history.addView(android.view.View(this).apply {
+                    setBackgroundColor(0xFF424242.toInt())
+                    layoutParams = LinearLayout.LayoutParams(-1, (1 * resources.displayMetrics.density).toInt())
+                })
+            }
+        }
         if (::fillReport.isInitialized) {
             var totalKg = 0.0
             var totalCost = 0.0
