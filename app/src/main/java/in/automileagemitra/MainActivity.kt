@@ -50,20 +50,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // One-time clean start for the corrected GPS odometer. Old mileage
-        // totals/history are intentionally cleared so the new measurement starts at zero.
-        if (prefs.getInt("gps_engine_version", 0) < 2) {
+        // Safe migration: never erase fills, trip history, or saved odometer totals.
+        // Only discard the old GPS point so a stale location cannot create a false jump.
+        if (prefs.getInt("gps_engine_version", 0) < 3) {
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             prefs.edit()
-                .putInt("gps_engine_version", 2)
-                .putString("daily_date", today)
-                .putFloat("distance_km", 0f)
-                .putFloat("daily_distance_km", 0f)
-                .putFloat("trip_distance_km", 0f)
+                .putInt("gps_engine_version", 3)
+                .putString("daily_date", prefs.getString("daily_date", today) ?: today)
                 .putFloat("current_speed_kmh", 0f)
-                .putFloat("top_speed_kmh", 0f)
-                .putString("fills", "[]")
-                .putString("trips", "[]")
                 .remove("last_lat").remove("last_lon")
                 .remove("last_location_time_ms")
                 .remove("last_location_elapsed_ns")
@@ -89,8 +83,8 @@ class MainActivity : AppCompatActivity() {
 
     private fun render() {
         val navy = 0xFFFFFFFF.toInt()
-        val blue = 0xFF00E5D4.toInt()
-        val yellow = 0xFF00E5D4.toInt()
+        val blue = 0xFFFF8A00.toInt()
+        val yellow = 0xFFFFD400.toInt()
         val muted = 0xFFB8C3C8.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -113,7 +107,7 @@ class MainActivity : AppCompatActivity() {
         })
         brand.addView(TextView(this).apply {
             text = "तुमचा प्रवास • तुमचा हिशोब"; textSize = 11f
-            setTextColor(0xFF00E5D4.toInt())
+            setTextColor(0xFFFFD400.toInt())
         })
         header.addView(logo)
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
@@ -300,7 +294,7 @@ class MainActivity : AppCompatActivity() {
         }
         val topGrid = row()
         fillProgress = text("0.00 KM", 29f, 0xFF39E600.toInt(), true)
-        fillKgValue = text("-- KG", 27f, 0xFF00DDEB.toInt(), true)
+        fillKgValue = text("-- KG", 27f, 0xFFFFD400.toInt(), true)
         topGrid.addView(metricTile("शेवटच्या Filling नंतर चाललेले अंतर", fillProgress),
             LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = 4 })
         topGrid.addView(metricTile("CNG भरलेली मात्रा", fillKgValue),
@@ -525,6 +519,93 @@ class MainActivity : AppCompatActivity() {
         prefs.edit().putString("fills", arr.toString()).apply()
     }
 
+    private fun showFillPickerForEdit() {
+        val arr = JSONArray(prefs.getString("fills", "[]"))
+        if (arr.length() == 0) { toast("Edit करण्यासाठी Filling नोंद नाही."); return }
+        val labels = Array(arr.length()) { i ->
+            val item = arr.getJSONObject(arr.length() - 1 - i)
+            "${item.optString("date")}  •  ${String.format(Locale.getDefault(), "%.2f KG", item.optDouble("kg"))}"
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("कोणती Filling Edit करायची?")
+            .setItems(labels) { _, which -> showEditFillDialog(arr.length() - 1 - which) }
+            .setNegativeButton("रद्द", null)
+            .show()
+    }
+
+    private fun showEditFillDialog(index: Int) {
+        val arr = JSONArray(prefs.getString("fills", "[]"))
+        if (index !in 0 until arr.length()) return
+        val item = arr.getJSONObject(index)
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 4)
+        }
+        fun edit(hintText: String, value: String, numeric: Boolean = false) =
+            EditText(this).apply {
+                hint = hintText
+                setText(value)
+                setSingleLine(true)
+                textSize = 17f
+                inputType = if (numeric) 8194 else android.text.InputType.TYPE_CLASS_TEXT
+                setTextColor(0xFFFFFFFF.toInt())
+                setHintTextColor(0xFFB8C3C8.toInt())
+            }
+        val dateField = edit("दिनांक व वेळ (dd-MM-yyyy HH:mm)", item.optString("date"))
+        val kgField = edit("CNG किलो", item.optDouble("kg").toString(), true)
+        val costField = edit("रक्कम रुपये", item.optDouble("rupees").toString(), true)
+        val fullField = CheckBox(this).apply {
+            text = "टाकी पूर्ण भरली (Full Tank)"
+            setTextColor(0xFFFFFFFF.toInt())
+            isChecked = item.optBoolean("full", true)
+        }
+        fields.addView(dateField); fields.addView(kgField); fields.addView(costField); fields.addView(fullField)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Filling नोंद Edit करा")
+            .setView(fields)
+            .setPositiveButton("बदल सेव्ह करा") { _, _ ->
+                val kg = kgField.text.toString().toDoubleOrNull()
+                val cost = costField.text.toString().toDoubleOrNull()
+                if (kg == null || kg <= 0 || cost == null || cost < 0 || dateField.text.isNullOrBlank()) {
+                    toast("दिनांक, योग्य KG आणि रक्कम भरा.")
+                    return@setPositiveButton
+                }
+                item.put("date", dateField.text.toString().trim())
+                    .put("kg", kg).put("rupees", cost).put("full", fullField.isChecked)
+                arr.put(index, item)
+                recalculateFillIntervals(arr)
+                prefs.edit().putString("fills", arr.toString()).apply()
+                refresh()
+                toast("Filling नोंद अपडेट झाली.")
+            }
+            .setNeutralButton("Delete") { _, _ ->
+                val updated = JSONArray()
+                for (i in 0 until arr.length()) if (i != index) updated.put(arr.getJSONObject(i))
+                recalculateFillIntervals(updated)
+                prefs.edit().putString("fills", updated.toString()).apply()
+                refresh()
+                toast("Filling नोंद हटवली.")
+            }
+            .setNegativeButton("रद्द", null)
+            .show()
+    }
+
+    private fun recalculateFillIntervals(arr: JSONArray) {
+        for (i in 0 until arr.length()) {
+            val current = arr.getJSONObject(i)
+            if (i == 0) {
+                current.put("tripKm", 0.0).put("average", 0.0)
+            } else {
+                val previous = arr.getJSONObject(i - 1)
+                val km = (current.optDouble("kmAtFill") - previous.optDouble("kmAtFill")).coerceAtLeast(0.0)
+                val avg = if (current.optBoolean("full", true) && previous.optBoolean("full", true) && current.optDouble("kg") > 0)
+                    km / current.optDouble("kg") else 0.0
+                current.put("tripKm", km).put("average", avg)
+            }
+            arr.put(i, current)
+        }
+    }
+
     private fun refresh() {
         ensureTodayBucket()
         val todayKm = prefs.getFloat("daily_distance_km", 0f)
@@ -588,6 +669,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         history.text = if (lines.isEmpty()) "अजून Filling नोंद नाही. पहिली Filling सेव्ह केल्यावर हिशोब सुरू होईल." else lines.joinToString("\n\n────────────\n\n")
+        history.setOnClickListener { showFillPickerForEdit() }
         if (::fillReport.isInitialized) {
             var totalKg = 0.0
             var totalCost = 0.0
