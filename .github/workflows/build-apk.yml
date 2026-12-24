@@ -40,11 +40,23 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: gradle assembleRelease
 
+      - name: Verify APK before publishing
+        run: |
+          APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$APK"
+          echo "APK size:"
+          stat -c '%s bytes' "$APK"
+          echo "APK SHA-256:"
+          sha256sum "$APK"
+
       - name: Remove signing key from workspace
         if: always()
         run: rm -f app/keystore/automileage-release.jks
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload signed APK
+        uses: actions/upload-artifact@v4
         with:
           name: Auto-Mileage-Mitra-signed-release-apk
           path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
