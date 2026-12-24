@@ -482,8 +482,8 @@ class MainActivity : AppCompatActivity() {
             pageHost.addView(pages[index], FrameLayout.LayoutParams(-1, -1))
             for (i in 0 until nav.childCount) {
                 (nav.getChildAt(i) as TextView).apply {
-                    setTextColor(if (i == selected) blue else muted)
-                    setBackgroundColor(if (i == selected) 0xFF3A3100.toInt() else 0xFF000000.toInt())
+                    setTextColor(if (i == selected) 0xFF101010.toInt() else muted)
+                    setBackgroundColor(if (i == selected) 0xFFFFD400.toInt() else 0xFF000000.toInt())
                 }
             }
             refresh()
