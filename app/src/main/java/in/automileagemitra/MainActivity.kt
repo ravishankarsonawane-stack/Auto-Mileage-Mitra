@@ -50,20 +50,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // One-time clean start for the corrected GPS odometer. Old mileage
-        // totals/history are intentionally cleared so the new measurement starts at zero.
-        if (prefs.getInt("gps_engine_version", 0) < 2) {
+        // Safe migration: never erase fills, trip history, or saved odometer totals.
+        // Only discard the old GPS point so a stale location cannot create a false jump.
+        if (prefs.getInt("gps_engine_version", 0) < 3) {
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
             prefs.edit()
-                .putInt("gps_engine_version", 2)
-                .putString("daily_date", today)
-                .putFloat("distance_km", 0f)
-                .putFloat("daily_distance_km", 0f)
-                .putFloat("trip_distance_km", 0f)
+                .putInt("gps_engine_version", 3)
+                .putString("daily_date", prefs.getString("daily_date", today) ?: today)
                 .putFloat("current_speed_kmh", 0f)
-                .putFloat("top_speed_kmh", 0f)
-                .putString("fills", "[]")
-                .putString("trips", "[]")
                 .remove("last_lat").remove("last_lon")
                 .remove("last_location_time_ms")
                 .remove("last_location_elapsed_ns")
@@ -88,43 +82,53 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        val navy = 0xFFFFFFFF.toInt()
-        val blue = 0xFF00E5D4.toInt()
-        val yellow = 0xFF00E5D4.toInt()
-        val muted = 0xFFB8C3C8.toInt()
+        val navy = 0xFFFFD400.toInt()
+        val blue = 0xFFFFC400.toInt()
+        val yellow = 0xFFFFD400.toInt()
+        val muted = 0xFF9AA4AE.toInt()
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(0xFF000000.toInt())
+            setBackgroundColor(0xFF080B10.toInt())
             fitsSystemWindows = true
         }
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = android.view.Gravity.CENTER_VERTICAL
-            setPadding(14, 5, 14, 5)
-            setBackgroundColor(0xFF000000.toInt())
+            setPadding(16, 10, 16, 10)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF343B46.toInt(), 0xFF10141B.toInt(), 0xFF05070A.toInt())
+            ).apply {
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
+            }
+            elevation = 12f
         }
         val logo = TextView(this).apply {
             text = "🛺"; textSize = 31f; setPadding(0, 0, 10, 0)
         }
         val brand = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         brand.addView(TextView(this).apply {
-            text = "Auto Mileage Mitra"; textSize = 20f
+            text = "AUTO MILEAGE MITRA"; textSize = 18f
             setTextColor(0xFFFFFFFF.toInt()); setTypeface(typeface, android.graphics.Typeface.BOLD)
         })
         brand.addView(TextView(this).apply {
-            text = "तुमचा प्रवास • तुमचा हिशोब"; textSize = 11f
-            setTextColor(0xFF00E5D4.toInt())
+            text = "SMART CNG • GPS TRACKER"; textSize = 10f
+            setTextColor(0xFFFFD400.toInt())
         })
         header.addView(logo)
         header.addView(brand, LinearLayout.LayoutParams(0, -2, 1f))
         val live = TextView(this).apply {
-            text = "⚙"; textSize = 26f; setTextColor(0xFFFFD400.toInt())
+            text = "● LIVE"; textSize = 12f; setTextColor(0xFFFFD400.toInt())
+            setPadding(10, 7, 10, 7)
+            background = android.graphics.drawable.GradientDrawable().apply { setColor(0xFF273000.toInt()); cornerRadius = 18f }
         }
         header.addView(live)
         root.addView(header)
 
         val pageHost = FrameLayout(this).apply {
-            setPadding(10, 7, 10, 5)
+            setPadding(12, 10, 12, 8)
+            setBackgroundColor(0xFF080B10.toInt())
         }
         root.addView(pageHost, LinearLayout.LayoutParams(-1, 0, 1f))
 
@@ -143,11 +147,12 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(10, 7, 10, 7)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF101214.toInt())
-                cornerRadius = 16f * resources.displayMetrics.density
-                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFF263238.toInt())
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+                colors = intArrayOf(0xFF343B46.toInt(), 0xFF171D25.toInt(), 0xFF080B10.toInt())
+                cornerRadius = 18f * resources.displayMetrics.density
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFC928.toInt())
             }
-            elevation = 4f
+            elevation = 12f
         }
         fun metric(caption: String, value: TextView): LinearLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -161,13 +166,23 @@ class MainActivity : AppCompatActivity() {
             isAllCaps = false
             textSize = 16f
             // High-contrast app-style buttons: dark text on yellow, white on orange.
-            setTextColor(if (color == yellow) 0xFF171B20.toInt() else 0xFFFFFFFF.toInt())
+            val isStart = caption.contains("प्रवास सुरू")
+            val isStop = caption.contains("थांबवा")
+            setTextColor(if (isStart || isStop || color == yellow) 0xFF101318.toInt() else 0xFFFFFFFF.toInt())
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            minHeight = (50 * resources.displayMetrics.density).toInt()
-            elevation = 3f
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(color)
-                cornerRadius = 12f * resources.displayMetrics.density
+            minHeight = (54 * resources.displayMetrics.density).toInt()
+            elevation = 12f
+            translationZ = 3f
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                when {
+                    isStart -> intArrayOf(0xFF9CFF57.toInt(), 0xFF27C840.toInt(), 0xFF08752A.toInt())
+                    isStop -> intArrayOf(0xFFFF8A80.toInt(), 0xFFF44336.toInt(), 0xFF9D1717.toInt())
+                    else -> intArrayOf(0xFFFFF176.toInt(), 0xFFFFC400.toInt(), 0xFFFF8F00.toInt())
+                }
+            ).apply {
+                cornerRadius = 16f * resources.displayMetrics.density
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFE58A.toInt())
             }
             setOnClickListener { action() }
         }
@@ -196,16 +211,19 @@ class MainActivity : AppCompatActivity() {
         val gauge = card().apply {
             setPadding(8, 7, 8, 8)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFF080A0B.toInt())
-                cornerRadius = 20f * resources.displayMetrics.density
-                setStroke((1 * resources.displayMetrics.density).toInt(), 0xFF263238.toInt())
+                orientation = android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM
+                colors = intArrayOf(0xFF343B46.toInt(), 0xFF10141A.toInt(), 0xFF030405.toInt())
+                cornerRadius = 22f * resources.displayMetrics.density
+                setStroke((3 * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
             }
+            elevation = 16f
+            translationZ = 4f
         }
-        gauge.addView(text("LIVE SPEEDOMETER", 13f, 0xFF00E5D4.toInt(), true).apply {
+        gauge.addView(text("LIVE SPEED  •  KM/H", 13f, 0xFF111820.toInt(), true).apply {
             gravity = android.view.Gravity.CENTER
         })
         speedometer = SpeedometerView(this)
-        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (235 * resources.displayMetrics.density).toInt()))
+        gauge.addView(speedometer, LinearLayout.LayoutParams(-1, (190 * resources.displayMetrics.density).toInt()))
         home.addView(gauge, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 9 })
 
         val stats = card().apply {
@@ -217,7 +235,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
         val firstMetrics = row()
-        distance = text("0.0 KM", 31f, 0xFF00E5D4.toInt(), true)
+        distance = text("0.0 KM", 31f, 0xFFFFD400.toInt(), true)
         dailyDistance = text("0.0 KM", 29f, 0xFF00E5D4.toInt(), true)
         firstMetrics.addView(metric("या ट्रिपचे अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
         firstMetrics.addView(metric("आजचे एकूण KM", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
@@ -248,13 +266,13 @@ class MainActivity : AppCompatActivity() {
             }
         }
         homeCngValue = text("-- KG", 20f, 0xFF00E5D4.toInt(), true)
-        homeCostValue = text("₹ --", 20f, 0xFFFF8A00.toInt(), true)
+        homeCostValue = text("₹ --", 20f, 0xFFFFC400.toInt(), true)
         homeMileageValue = text("--", 20f, 0xFF00E5D4.toInt(), true)
-        homeFuelRow.addView(homeTile("⛽", "CNG", homeCngValue, 0xFF39E600.toInt()),
+        homeFuelRow.addView(homeTile("⛽", "CNG", homeCngValue, 0xFFFFD400.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 4 })
         homeFuelRow.addView(homeTile("₹", "खर्च", homeCostValue, 0xFFFF8A00.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 2; rightMargin = 2 })
-        homeFuelRow.addView(homeTile("◉", "मायलेज", homeMileageValue, 0xFFE34BEF.toInt()),
+        homeFuelRow.addView(homeTile("◉", "मायलेज", homeMileageValue, 0xFFFFD400.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 4 })
         home.addView(homeFuelRow)
         home.addView(controls)
@@ -282,8 +300,9 @@ class MainActivity : AppCompatActivity() {
             }
             elevation = 5f
         }
-        val panelTitle = text("⛽  CNG मायलेज माहिती", 19f, 0xFF101010.toInt(), true)
-        panelTitle.setPadding(10, 8, 10, 8)
+        val panelTitle = text("⛽  CNG मायलेज माहिती", 18f, 0xFF101010.toInt(), true)
+        panelTitle.setPadding(12, 10, 12, 10)
+        panelTitle.background = android.graphics.drawable.GradientDrawable().apply { setColor(yellow); cornerRadius = 12f * resources.displayMetrics.density }
         mileagePanel.addView(panelTitle)
         fun metricTile(title: String, value: TextView): LinearLayout {
             return LinearLayout(this).apply {
@@ -300,7 +319,7 @@ class MainActivity : AppCompatActivity() {
         }
         val topGrid = row()
         fillProgress = text("0.00 KM", 29f, 0xFF39E600.toInt(), true)
-        fillKgValue = text("-- KG", 27f, 0xFF00DDEB.toInt(), true)
+        fillKgValue = text("-- KG", 27f, 0xFFFFD400.toInt(), true)
         topGrid.addView(metricTile("शेवटच्या Filling नंतर चाललेले अंतर", fillProgress),
             LinearLayout.LayoutParams(0, -1, 1f).apply { rightMargin = 4 })
         topGrid.addView(metricTile("CNG भरलेली मात्रा", fillKgValue),
@@ -444,10 +463,16 @@ class MainActivity : AppCompatActivity() {
         val pages = listOf(home, cngScroll, reportPage, mapPage, morePage)
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            setPadding(3, 2, 3, 2)
-            minimumHeight = (48 * resources.displayMetrics.density).toInt()
-            setBackgroundColor(0xFF171B20.toInt())
-            elevation = 8f
+            setPadding(5, 5, 5, 5)
+            minimumHeight = (62 * resources.displayMetrics.density).toInt()
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                intArrayOf(0xFF343B46.toInt(), 0xFF11151B.toInt(), 0xFF050608.toInt())
+            ).apply {
+                cornerRadius = 16f * resources.displayMetrics.density
+                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFB98D00.toInt())
+            }
+            elevation = 14f
         }
         val names = listOf("⌂\nमुख्य", "⛽\nCNG", "▥\nरिपोर्ट", "●\nGPS", "⚙\nअधिक")
         var selected = 0
@@ -458,7 +483,7 @@ class MainActivity : AppCompatActivity() {
             for (i in 0 until nav.childCount) {
                 (nav.getChildAt(i) as TextView).apply {
                     setTextColor(if (i == selected) blue else muted)
-                    setBackgroundColor(if (i == selected) 0xFF332900.toInt() else 0xFF000000.toInt())
+                    setBackgroundColor(if (i == selected) 0xFF3A3100.toInt() else 0xFF000000.toInt())
                 }
             }
             refresh()
@@ -466,10 +491,10 @@ class MainActivity : AppCompatActivity() {
         names.forEachIndexed { index, name ->
             val item = TextView(this).apply {
                 text = name
-                textSize = 12f
+                textSize = 11f
                 gravity = android.view.Gravity.CENTER
                 setPadding(1, 5, 1, 5)
-                minHeight = (44 * resources.displayMetrics.density).toInt()
+                minHeight = (56 * resources.displayMetrics.density).toInt()
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setOnClickListener { showPage(index) }
             }
@@ -523,6 +548,93 @@ class MainActivity : AppCompatActivity() {
             .put("tripKm", tripKm).put("average", average)
         arr.put(item)
         prefs.edit().putString("fills", arr.toString()).apply()
+    }
+
+    private fun showFillPickerForEdit() {
+        val arr = JSONArray(prefs.getString("fills", "[]"))
+        if (arr.length() == 0) { toast("Edit करण्यासाठी Filling नोंद नाही."); return }
+        val labels = Array(arr.length()) { i ->
+            val item = arr.getJSONObject(arr.length() - 1 - i)
+            "${item.optString("date")}  •  ${String.format(Locale.getDefault(), "%.2f KG", item.optDouble("kg"))}"
+        }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("कोणती Filling Edit करायची?")
+            .setItems(labels) { _, which -> showEditFillDialog(arr.length() - 1 - which) }
+            .setNegativeButton("रद्द", null)
+            .show()
+    }
+
+    private fun showEditFillDialog(index: Int) {
+        val arr = JSONArray(prefs.getString("fills", "[]"))
+        if (index !in 0 until arr.length()) return
+        val item = arr.getJSONObject(index)
+        val fields = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(24, 8, 24, 4)
+        }
+        fun edit(hintText: String, value: String, numeric: Boolean = false) =
+            EditText(this).apply {
+                hint = hintText
+                setText(value)
+                setSingleLine(true)
+                textSize = 17f
+                inputType = if (numeric) 8194 else android.text.InputType.TYPE_CLASS_TEXT
+                setTextColor(0xFFFFFFFF.toInt())
+                setHintTextColor(0xFFB8C3C8.toInt())
+            }
+        val dateField = edit("दिनांक व वेळ (dd-MM-yyyy HH:mm)", item.optString("date"))
+        val kgField = edit("CNG किलो", item.optDouble("kg").toString(), true)
+        val costField = edit("रक्कम रुपये", item.optDouble("rupees").toString(), true)
+        val fullField = CheckBox(this).apply {
+            text = "टाकी पूर्ण भरली (Full Tank)"
+            setTextColor(0xFFFFFFFF.toInt())
+            isChecked = item.optBoolean("full", true)
+        }
+        fields.addView(dateField); fields.addView(kgField); fields.addView(costField); fields.addView(fullField)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Filling नोंद Edit करा")
+            .setView(fields)
+            .setPositiveButton("बदल सेव्ह करा") { _, _ ->
+                val kg = kgField.text.toString().toDoubleOrNull()
+                val cost = costField.text.toString().toDoubleOrNull()
+                if (kg == null || kg <= 0 || cost == null || cost < 0 || dateField.text.isNullOrBlank()) {
+                    toast("दिनांक, योग्य KG आणि रक्कम भरा.")
+                    return@setPositiveButton
+                }
+                item.put("date", dateField.text.toString().trim())
+                    .put("kg", kg).put("rupees", cost).put("full", fullField.isChecked)
+                arr.put(index, item)
+                recalculateFillIntervals(arr)
+                prefs.edit().putString("fills", arr.toString()).apply()
+                refresh()
+                toast("Filling नोंद अपडेट झाली.")
+            }
+            .setNeutralButton("Delete") { _, _ ->
+                val updated = JSONArray()
+                for (i in 0 until arr.length()) if (i != index) updated.put(arr.getJSONObject(i))
+                recalculateFillIntervals(updated)
+                prefs.edit().putString("fills", updated.toString()).apply()
+                refresh()
+                toast("Filling नोंद हटवली.")
+            }
+            .setNegativeButton("रद्द", null)
+            .show()
+    }
+
+    private fun recalculateFillIntervals(arr: JSONArray) {
+        for (i in 0 until arr.length()) {
+            val current = arr.getJSONObject(i)
+            if (i == 0) {
+                current.put("tripKm", 0.0).put("average", 0.0)
+            } else {
+                val previous = arr.getJSONObject(i - 1)
+                val km = (current.optDouble("kmAtFill") - previous.optDouble("kmAtFill")).coerceAtLeast(0.0)
+                val avg = if (current.optBoolean("full", true) && previous.optBoolean("full", true) && current.optDouble("kg") > 0)
+                    km / current.optDouble("kg") else 0.0
+                current.put("tripKm", km).put("average", avg)
+            }
+            arr.put(i, current)
+        }
     }
 
     private fun refresh() {
@@ -588,6 +700,7 @@ class MainActivity : AppCompatActivity() {
             )
         }
         history.text = if (lines.isEmpty()) "अजून Filling नोंद नाही. पहिली Filling सेव्ह केल्यावर हिशोब सुरू होईल." else lines.joinToString("\n\n────────────\n\n")
+        history.setOnClickListener { showFillPickerForEdit() }
         if (::fillReport.isInitialized) {
             var totalKg = 0.0
             var totalCost = 0.0
