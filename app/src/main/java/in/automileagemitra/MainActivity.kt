@@ -378,7 +378,7 @@ class MainActivity : AppCompatActivity() {
             saveFill(k, rupees.text.toString().toDoubleOrNull() ?: 0.0, full.isChecked)
             kg.text.clear(); rupees.text.clear(); refresh(); toast("CNG नोंद सेव्ह झाली")
         })
-        formCard.visibility = View.GONE
+        formCard.visibility = View.VISIBLE
         cngScrollContent.addView(formCard, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = 10 })
         val historyCard = card()
         historyCard.addView(text("Filling History", 18f, yellow, true))
@@ -388,8 +388,8 @@ class MainActivity : AppCompatActivity() {
         cngScrollContent.addView(historyCard)
         val cngActions = row().apply { setPadding(0, 5, 0, 8) }
         cngActions.addView(button("⛽ New Filling", blue) {
-            formCard.visibility = if (formCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-            if (formCard.visibility == View.VISIBLE) cngScrollContent.post { cngScrollContent.requestChildFocus(formCard, formCard) }
+            formCard.visibility = View.VISIBLE
+            cngScrollContent.post { cngScrollContent.requestChildFocus(formCard, formCard) }
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 4 })
         cngActions.addView(button("▤ View History", yellow) {
             historyCard.visibility = if (historyCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
