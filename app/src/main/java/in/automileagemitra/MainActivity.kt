@@ -383,16 +383,20 @@ class MainActivity : AppCompatActivity() {
         val historyCard = card()
         historyCard.addView(text("Filling History", 18f, yellow, true))
         history = text("अजून Filling नोंद नाही.", 14f, 0xFFFFFFFF.toInt())
+        historyCard.addView(button("✏️  Filling Edit / Delete करा", yellow) {
+            showFillPickerForEdit()
+        })
         historyCard.addView(history)
-        historyCard.visibility = View.GONE
+        historyCard.visibility = View.VISIBLE
         cngScrollContent.addView(historyCard)
         val cngActions = row().apply { setPadding(0, 5, 0, 8) }
         cngActions.addView(button("⛽ New Filling", blue) {
             formCard.visibility = View.VISIBLE
             cngScrollContent.post { cngScrollContent.requestChildFocus(formCard, formCard) }
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 4 })
-        cngActions.addView(button("▤ View History", yellow) {
-            historyCard.visibility = if (historyCard.visibility == View.VISIBLE) View.GONE else View.VISIBLE
+        cngActions.addView(button("✏️ Edit / History", yellow) {
+            historyCard.visibility = View.VISIBLE
+            showFillPickerForEdit()
         }, LinearLayout.LayoutParams(0, -2, 1f).apply { leftMargin = 4 })
         cngScrollContent.addView(cngActions, 0)
         cngPage.addView(cngScrollContent)
