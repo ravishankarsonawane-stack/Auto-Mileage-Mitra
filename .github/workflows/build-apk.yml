@@ -1,4 +1,5 @@
 name: Build Auto Mileage Mitra APK
+# Build the latest approved black-yellow dashboard and visible edit controls.
 
 on:
   workflow_dispatch:
