@@ -356,6 +356,11 @@ class MainActivity : AppCompatActivity() {
             hint = "भरलेले CNG किलो (उदा. 3.20)"
             textSize = 18f; inputType = 8194; setSingleLine(true)
             setTextColor(0xFFFFFFFF.toInt()); setHintTextColor(0xFFCDD2D8.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF11151B.toInt())
+                cornerRadius = 12f * resources.displayMetrics.density
+                setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
+            }
             backgroundTintList = android.content.res.ColorStateList.valueOf(yellow)
         }
         val rupees = EditText(this).apply {
@@ -571,11 +576,20 @@ class MainActivity : AppCompatActivity() {
             val item = arr.getJSONObject(arr.length() - 1 - i)
             "${item.optString("date")}  •  ${String.format(Locale.getDefault(), "%.2f KG", item.optDouble("kg"))}"
         }
-        android.app.AlertDialog.Builder(this)
-            .setTitle("कोणती Filling Edit करायची?")
+        val dialog = android.app.AlertDialog.Builder(this)
+            .setTitle("✏️  कोणती Filling Edit करायची?")
             .setItems(labels) { _, which -> showEditFillDialog(arr.length() - 1 - which) }
             .setNegativeButton("रद्द", null)
-            .show()
+            .create()
+        dialog.setOnShowListener {
+            dialog.window?.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFF080B10.toInt())
+                cornerRadius = 20f * resources.displayMetrics.density
+                setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
+            })
+            dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(0xFFFFD400.toInt())
+        }
+        dialog.show()
     }
 
     private fun showEditFillDialog(index: Int) {
@@ -595,6 +609,12 @@ class MainActivity : AppCompatActivity() {
                 inputType = if (numeric) 8194 else android.text.InputType.TYPE_CLASS_TEXT
                 setTextColor(0xFFFFFFFF.toInt())
                 setHintTextColor(0xFFB8C3C8.toInt())
+                setPadding(14, 12, 14, 12)
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF11151B.toInt())
+                    cornerRadius = 12f * resources.displayMetrics.density
+                    setStroke((1.5f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
+                }
             }
         val dateField = edit("दिनांक व वेळ (dd-MM-yyyy HH:mm)", item.optString("date"))
         val kgField = edit("CNG किलो", item.optDouble("kg").toString(), true)
@@ -632,7 +652,16 @@ class MainActivity : AppCompatActivity() {
                 toast("Filling नोंद हटवली.")
             }
             .setNegativeButton("रद्द", null)
-            .show()
+            .show().also { dialog ->
+                dialog.window?.setBackgroundDrawable(android.graphics.drawable.GradientDrawable().apply {
+                    setColor(0xFF080B10.toInt())
+                    cornerRadius = 20f * resources.displayMetrics.density
+                    setStroke((2f * resources.displayMetrics.density).toInt(), 0xFFFFD400.toInt())
+                })
+                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)?.setTextColor(0xFF101010.toInt())
+                dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)?.setTextColor(0xFFFF5252.toInt())
+                dialog.getButton(android.app.AlertDialog.BUTTON_NEGATIVE)?.setTextColor(0xFFFFD400.toInt())
+            }
     }
 
     private fun recalculateFillIntervals(arr: JSONArray) {
