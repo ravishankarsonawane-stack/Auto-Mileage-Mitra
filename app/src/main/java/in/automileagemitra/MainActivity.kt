@@ -236,13 +236,13 @@ class MainActivity : AppCompatActivity() {
         }
         val firstMetrics = row()
         distance = text("0.0 KM", 31f, 0xFFFFD400.toInt(), true)
-        dailyDistance = text("0.0 KM", 29f, 0xFF00E5D4.toInt(), true)
+        dailyDistance = text("0.0 KM", 29f, 0xFFFFD400.toInt(), true)
         firstMetrics.addView(metric("या ट्रिपचे अंतर", distance), LinearLayout.LayoutParams(0, -2, 1f))
         firstMetrics.addView(metric("आजचे एकूण KM", dailyDistance), LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(firstMetrics)
         val secondMetrics = row()
-        average = text("0 KM/H", 21f, 0xFF00E5D4.toInt(), true)
-        topSpeed = text("0 KM/H", 21f, 0xFF00E5D4.toInt(), true)
+        average = text("0 KM/H", 21f, 0xFFFFD400.toInt(), true)
+        topSpeed = text("0 KM/H", 21f, 0xFFFFD400.toInt(), true)
         secondMetrics.addView(metric("सरासरी वेग", average), LinearLayout.LayoutParams(0, -2, 1f))
         secondMetrics.addView(metric("कमाल वेग", topSpeed), LinearLayout.LayoutParams(0, -2, 1f))
         stats.addView(secondMetrics)
@@ -265,9 +265,9 @@ class MainActivity : AppCompatActivity() {
                 addView(value.apply { gravity = android.view.Gravity.CENTER })
             }
         }
-        homeCngValue = text("-- KG", 20f, 0xFF00E5D4.toInt(), true)
+        homeCngValue = text("-- KG", 20f, 0xFFFFD400.toInt(), true)
         homeCostValue = text("₹ --", 20f, 0xFFFFC400.toInt(), true)
-        homeMileageValue = text("--", 20f, 0xFF00E5D4.toInt(), true)
+        homeMileageValue = text("--", 20f, 0xFFFFD400.toInt(), true)
         homeFuelRow.addView(homeTile("⛽", "CNG", homeCngValue, 0xFFFFD400.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = 4 })
         homeFuelRow.addView(homeTile("₹", "खर्च", homeCostValue, 0xFFFF8A00.toInt()),
@@ -451,8 +451,12 @@ class MainActivity : AppCompatActivity() {
         })
 
         val morePage = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        morePage.addView(text("⚙️ अधिक पर्याय", 21f, navy, true))
-        morePage.addView(text("डेटा सुरक्षित ठेवण्यासाठी वेळोवेळी बॅकअप घ्या.", 13f, muted))
+        morePage.addView(text("⚙️ सेटिंग्ज", 21f, navy, true))
+        morePage.addView(text("GPS सेवा, बॅकअप आणि अॅपची माहिती", 13f, muted))
+        morePage.addView(button("📍 GPS / Background Tracking सेटिंग", yellow) {
+            startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+        })
+        morePage.addView(text("GPS सेवा: " + (if (prefs.getBoolean("tracking", false)) "चालू" else "बंद"), 16f, yellow, true))
         morePage.addView(button("डेटा Backup / Share करा", blue) { shareBackup() })
         morePage.addView(button("Samsung GPS / Battery Settings", yellow) {
             startActivity(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
@@ -464,7 +468,13 @@ class MainActivity : AppCompatActivity() {
             setBackgroundColor(0xFF000000.toInt())
             addView(cngPage)
         }
-        val pages = listOf(home, cngScroll, reportPage, mapPage, morePage)
+        val homeScroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(0xFF080B10.toInt())
+            addView(home)
+        }
+        // Four primary destinations as in the approved reference design.
+        val pages = listOf(homeScroll, cngScroll, reportPage, morePage)
         val nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             setPadding(5, 5, 5, 5)
@@ -478,7 +488,7 @@ class MainActivity : AppCompatActivity() {
             }
             elevation = 14f
         }
-        val names = listOf("⌂\nमुख्य", "⛽\nCNG", "▥\nरिपोर्ट", "●\nGPS", "⚙\nअधिक")
+        val names = listOf("⌂\nमुख्य", "⛽\nCNG एंट्री", "▥\nरिपोर्ट", "⚙\nसेटिंग")
         var selected = 0
         fun showPage(index: Int) {
             selected = index
