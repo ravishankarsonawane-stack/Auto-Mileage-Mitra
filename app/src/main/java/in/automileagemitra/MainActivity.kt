@@ -365,6 +365,7 @@ class MainActivity : AppCompatActivity() {
         historyCard.addView(text("Filling History", 18f, yellow, true))
         history = text("अजून Filling नोंद नाही.", 14f, 0xFFFFFFFF.toInt())
         historyCard.addView(history)
+        historyCard.addView(button("✏️ शेवटची CNG नोंद Edit करा", yellow) { editLastFill() })
         historyCard.visibility = View.GONE
         cngScrollContent.addView(historyCard)
         val cngActions = row().apply { setPadding(0, 5, 0, 8) }
@@ -509,6 +510,61 @@ class MainActivity : AppCompatActivity() {
         if (requestCode == this.requestCode && grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED }) {
             ensurePermissionsAndStart()
         } else toast("GPS permission आवश्यक आहे.")
+    }
+
+    private fun editLastFill() {
+        val arr = JSONArray(prefs.getString("fills", "[]"))
+        if (arr.length() == 0) {
+            toast("Edit करण्यासाठी CNG नोंद उपलब्ध नाही.")
+            return
+        }
+        val index = arr.length() - 1
+        val item = arr.getJSONObject(index)
+        val form = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(22, 8, 22, 0)
+        }
+        val kgInput = EditText(this).apply {
+            hint = "CNG किलो"
+            inputType = 8194
+            setSingleLine(true)
+            setText(item.optDouble("kg", 0.0).toString())
+        }
+        val rupeesInput = EditText(this).apply {
+            hint = "रक्कम रुपये"
+            inputType = 2
+            setSingleLine(true)
+            setText(item.optDouble("rupees", 0.0).toString())
+        }
+        val fullInput = CheckBox(this).apply {
+            text = "टाकी पूर्ण भरली (Full Tank)"
+            isChecked = item.optBoolean("full", true)
+        }
+        form.addView(kgInput)
+        form.addView(rupeesInput)
+        form.addView(fullInput)
+        android.app.AlertDialog.Builder(this)
+            .setTitle("CNG नोंद दुरुस्ती")
+            .setView(form)
+            .setNegativeButton("रद्द", null)
+            .setPositiveButton("बदल सेव्ह करा") { _, _ ->
+                val kg = kgInput.text.toString().toDoubleOrNull()
+                val rupees = rupeesInput.text.toString().toDoubleOrNull() ?: 0.0
+                if (kg == null || kg <= 0.0 || rupees < 0.0) {
+                    toast("किलो आणि रक्कम योग्य भरा.")
+                    return@setPositiveButton
+                }
+                val previous = if (index > 0) arr.getJSONObject(index - 1) else null
+                val average = if (previous != null && fullInput.isChecked && previous.optBoolean("full", true))
+                    item.optDouble("tripKm", 0.0) / kg else 0.0
+                item.put("kg", kg).put("rupees", rupees)
+                    .put("full", fullInput.isChecked).put("average", average)
+                arr.put(index, item)
+                prefs.edit().putString("fills", arr.toString()).apply()
+                refresh()
+                toast("CNG नोंद अपडेट झाली.")
+            }
+            .show()
     }
 
     private fun saveFill(kg: Double, rupees: Double, isFull: Boolean) {
