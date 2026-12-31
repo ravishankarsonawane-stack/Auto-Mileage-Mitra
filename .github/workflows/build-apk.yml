@@ -48,3 +48,5 @@ jobs:
         with:
           name: Auto-Mileage-Mitra-signed-release-apk
           path: app/build/outputs/apk/release/app-release.apk
+
+# Rebuild after versionCode 4 update
