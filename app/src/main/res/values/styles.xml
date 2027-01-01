@@ -1,8 +1,12 @@
 <resources>
-    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+    <!-- Use the dark AppCompat base so native AlertDialogs and input widgets
+         do not introduce white panels into the approved black/yellow design. -->
+    <style name="AppTheme" parent="Theme.AppCompat.NoActionBar">
         <item name="android:fontFamily">sans</item>
-        <item name="android:colorAccent">#1565C0</item>
-        <item name="android:statusBarColor">#0D47A1</item>
-        <item name="android:navigationBarColor">#0D47A1</item>
+        <item name="android:colorAccent">#FFD400</item>
+        <item name="colorAccent">#FFD400</item>
+        <item name="android:windowBackground">#080B10</item>
+        <item name="android:statusBarColor">#080B10</item>
+        <item name="android:navigationBarColor">#080B10</item>
     </style>
 </resources>
